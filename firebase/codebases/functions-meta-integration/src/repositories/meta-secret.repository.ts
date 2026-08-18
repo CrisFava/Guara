@@ -10,18 +10,30 @@ function projectPath(): string {
   return `projects/${projectId}`;
 }
 
+export interface FacebookTokens {
+  userToken: string;
+  /** pageId -> access_token da página (obtido via listPages, de longa duração). */
+  pageTokens: Record<string, string>;
+}
+
 /**
- * Guarda o token de acesso do Facebook de cada empresa no Secret Manager —
+ * Guarda os tokens de acesso do Facebook de cada empresa no Secret Manager —
  * um secret por empresa (`facebook-ads-token-{companyId}`), nunca no
- * Firestore. `secretRef` (salvo em `FacebookAdsIntegrationDocument`) é o
- * nome completo do secret (`projects/.../secrets/...`).
+ * Firestore. O payload é o JSON de `FacebookTokens` (token de usuário +
+ * token de cada página conectada, este último usado pra inscrever a página
+ * no webhook de leads e pra ler os leads recebidos). `secretRef` (salvo em
+ * `FacebookAdsIntegrationDocument`) é o nome completo do secret
+ * (`projects/.../secrets/...`).
  */
 export class MetaSecretRepository {
   private static secretId(companyId: string): string {
     return `facebook-ads-token-${companyId}`;
   }
 
-  static async saveToken(companyId: string, token: string): Promise<string> {
+  static async saveTokens(
+    companyId: string,
+    tokens: FacebookTokens,
+  ): Promise<string> {
     const parent = projectPath();
     const secretName = `${parent}/secrets/${this.secretId(companyId)}`;
 
@@ -40,7 +52,7 @@ export class MetaSecretRepository {
 
     await client.addSecretVersion({
       parent: secretName,
-      payload: { data: Buffer.from(token, "utf8") },
+      payload: { data: Buffer.from(JSON.stringify(tokens), "utf8") },
     });
 
     return secretName;
@@ -50,7 +62,7 @@ export class MetaSecretRepository {
     await client.deleteSecret({ name: secretRef });
   }
 
-  static async getToken(secretRef: string): Promise<string> {
+  static async getTokens(secretRef: string): Promise<FacebookTokens> {
     const [version] = await client.accessSecretVersion({
       name: `${secretRef}/versions/latest`,
     });
@@ -59,6 +71,6 @@ export class MetaSecretRepository {
     if (!data) {
       throw new Error(`Secret ${secretRef} não tem payload.`);
     }
-    return data.toString();
+    return JSON.parse(data.toString()) as FacebookTokens;
   }
 }

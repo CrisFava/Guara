@@ -39,6 +39,15 @@ export class FacebookAdsIntegrationRepository {
     return toDTO(snap.data() as FacebookAdsIntegrationDocument);
   }
 
+  /** Documento cru (com secretRef) — só pro webhook resolver o token da página. Nunca exposto via callable. */
+  static async getDocument(
+    companyId: string,
+  ): Promise<FacebookAdsIntegrationDocument | null> {
+    const snap = await this.doc(companyId).get();
+    if (!snap.exists) return null;
+    return snap.data() as FacebookAdsIntegrationDocument;
+  }
+
   static async save(
     companyId: string,
     uid: string,
@@ -76,7 +85,9 @@ export class FacebookAdsIntegrationRepository {
     return toDTO(snap.data() as FacebookAdsIntegrationDocument);
   }
 
-  static async disconnect(companyId: string): Promise<string | null> {
+  static async disconnect(
+    companyId: string,
+  ): Promise<{ secretRef: string; pages: FacebookPageIntegration[] } | null> {
     const ref = this.doc(companyId);
     const snap = await ref.get();
     if (!snap.exists) return null;
@@ -86,7 +97,7 @@ export class FacebookAdsIntegrationRepository {
     await this.unlinkPages(data.pages.map((p) => p.pageId));
     await ref.delete();
 
-    return data.secretRef;
+    return { secretRef: data.secretRef, pages: data.pages };
   }
 
   private static async linkPages(

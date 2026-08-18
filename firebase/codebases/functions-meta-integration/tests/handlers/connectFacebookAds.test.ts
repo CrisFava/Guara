@@ -12,19 +12,21 @@ vi.mock("functions-shared", () => ({
 const mockExchangeForLongLivedToken = vi.fn();
 const mockGetProfile = vi.fn();
 const mockListPages = vi.fn();
+const mockSubscribePageToLeadgen = vi.fn();
 
 vi.mock("../../src/services/facebook-graph.service", () => ({
   FacebookGraphService: {
     exchangeForLongLivedToken: mockExchangeForLongLivedToken,
     getProfile: mockGetProfile,
     listPages: mockListPages,
+    subscribePageToLeadgen: mockSubscribePageToLeadgen,
   },
 }));
 
-const mockSaveToken = vi.fn();
+const mockSaveTokens = vi.fn();
 
 vi.mock("../../src/repositories/meta-secret.repository", () => ({
-  MetaSecretRepository: { saveToken: mockSaveToken },
+  MetaSecretRepository: { saveTokens: mockSaveTokens },
 }));
 
 const mockSave = vi.fn();
@@ -33,9 +35,8 @@ vi.mock("../../src/repositories/facebook-ads-integration.repository", () => ({
   FacebookAdsIntegrationRepository: { save: mockSave },
 }));
 
-const { connectFacebookAdsHandler } = await import(
-  "../../src/handlers/connectFacebookAds"
-);
+const { connectFacebookAdsHandler } =
+  await import("../../src/handlers/connectFacebookAds");
 
 const COMPANY_ID = "c4f1e8a2b6d94f0e8a1c2b3d4e5f6a7b";
 const UID = "uid-a8f3c1d2e5b6";
@@ -51,13 +52,16 @@ function buildRequest(data: unknown): CallableRequest {
 describe("connectFacebookAdsHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockRequireCompanyAccess.mockReturnValue({ uid: UID, companyId: COMPANY_ID });
+    mockRequireCompanyAccess.mockReturnValue({
+      uid: UID,
+      companyId: COMPANY_ID,
+    });
   });
 
   it("rejeita quando companyId/accessToken não são enviados", async () => {
-    await expect(
-      connectFacebookAdsHandler(buildRequest({})),
-    ).rejects.toThrow(HttpsError);
+    await expect(connectFacebookAdsHandler(buildRequest({}))).rejects.toThrow(
+      HttpsError,
+    );
     expect(mockRequireCompanyAccess).not.toHaveBeenCalled();
   });
 
@@ -77,16 +81,21 @@ describe("connectFacebookAdsHandler", () => {
     expect(mockExchangeForLongLivedToken).not.toHaveBeenCalled();
   });
 
-  it("troca o token, lê perfil/páginas e salva a integração no caminho feliz", async () => {
+  it("troca o token, lê perfil/páginas, inscreve as páginas no webhook e salva a integração no caminho feliz", async () => {
     mockExchangeForLongLivedToken.mockResolvedValueOnce(LONG_LIVED_TOKEN);
     mockGetProfile.mockResolvedValueOnce({
       id: "10159876543210987",
       name: "Ana Paula Ferreira",
     });
     mockListPages.mockResolvedValueOnce([
-      { id: "102934857612345", name: "Imobiliária Vista Alegre" },
+      {
+        id: "102934857612345",
+        name: "Imobiliária Vista Alegre",
+        access_token: "PAGE-TOKEN-102934857612345",
+      },
     ]);
-    mockSaveToken.mockResolvedValueOnce(
+    mockSubscribePageToLeadgen.mockResolvedValueOnce(undefined);
+    mockSaveTokens.mockResolvedValueOnce(
       `projects/activeimob-74a7d/secrets/facebook-ads-token-${COMPANY_ID}`,
     );
     const savedDTO = {
@@ -97,7 +106,7 @@ describe("connectFacebookAdsHandler", () => {
         {
           pageId: "102934857612345",
           pageName: "Imobiliária Vista Alegre",
-          subscribed: false,
+          subscribed: true,
           forms: [],
         },
       ],
@@ -117,7 +126,14 @@ describe("connectFacebookAdsHandler", () => {
     );
     expect(mockGetProfile).toHaveBeenCalledWith(LONG_LIVED_TOKEN);
     expect(mockListPages).toHaveBeenCalledWith(LONG_LIVED_TOKEN);
-    expect(mockSaveToken).toHaveBeenCalledWith(COMPANY_ID, LONG_LIVED_TOKEN);
+    expect(mockSubscribePageToLeadgen).toHaveBeenCalledWith(
+      "102934857612345",
+      "PAGE-TOKEN-102934857612345",
+    );
+    expect(mockSaveTokens).toHaveBeenCalledWith(COMPANY_ID, {
+      userToken: LONG_LIVED_TOKEN,
+      pageTokens: { "102934857612345": "PAGE-TOKEN-102934857612345" },
+    });
     expect(mockSave).toHaveBeenCalledWith(COMPANY_ID, UID, {
       fbUserId: "10159876543210987",
       fbUserName: "Ana Paula Ferreira",
@@ -126,11 +142,52 @@ describe("connectFacebookAdsHandler", () => {
         {
           pageId: "102934857612345",
           pageName: "Imobiliária Vista Alegre",
-          subscribed: false,
+          subscribed: true,
           forms: [],
         },
       ],
     });
+  });
+
+  it("mantém subscribed=false só pra página cuja inscrição no webhook falhou, sem derrubar a conexão", async () => {
+    mockExchangeForLongLivedToken.mockResolvedValueOnce(LONG_LIVED_TOKEN);
+    mockGetProfile.mockResolvedValueOnce({
+      id: "10159876543210987",
+      name: "Ana Paula Ferreira",
+    });
+    mockListPages.mockResolvedValueOnce([
+      {
+        id: "102934857612345",
+        name: "Imobiliária Vista Alegre",
+        access_token: "PAGE-TOKEN-102934857612345",
+      },
+    ]);
+    mockSubscribePageToLeadgen.mockRejectedValueOnce(
+      new Error("Graph API /102934857612345/subscribed_apps falhou (400)"),
+    );
+    mockSaveTokens.mockResolvedValueOnce(
+      `projects/activeimob-74a7d/secrets/facebook-ads-token-${COMPANY_ID}`,
+    );
+    mockSave.mockResolvedValueOnce({});
+
+    await connectFacebookAdsHandler(
+      buildRequest({ companyId: COMPANY_ID, accessToken: SHORT_LIVED_TOKEN }),
+    );
+
+    expect(mockSave).toHaveBeenCalledWith(
+      COMPANY_ID,
+      UID,
+      expect.objectContaining({
+        pages: [
+          {
+            pageId: "102934857612345",
+            pageName: "Imobiliária Vista Alegre",
+            subscribed: false,
+            forms: [],
+          },
+        ],
+      }),
+    );
   });
 
   it("converte falha da Graph API em failed-precondition sem guardar nenhum secret", async () => {
@@ -142,8 +199,10 @@ describe("connectFacebookAdsHandler", () => {
       connectFacebookAdsHandler(
         buildRequest({ companyId: COMPANY_ID, accessToken: SHORT_LIVED_TOKEN }),
       ),
-    ).rejects.toThrow("Não foi possível conectar com o Facebook. Tente novamente.");
-    expect(mockSaveToken).not.toHaveBeenCalled();
+    ).rejects.toThrow(
+      "Não foi possível conectar com o Facebook. Tente novamente.",
+    );
+    expect(mockSaveTokens).not.toHaveBeenCalled();
     expect(mockSave).not.toHaveBeenCalled();
   });
 });

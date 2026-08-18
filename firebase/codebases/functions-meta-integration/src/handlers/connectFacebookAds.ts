@@ -37,7 +37,7 @@ export const connectFacebookAdsHandler = onCallHandler(async (req) => {
 
   let longLivedToken: string;
   let profile: { id: string; name: string };
-  let pages: { id: string; name: string }[];
+  let pages: { id: string; name: string; access_token: string }[];
   try {
     longLivedToken = await FacebookGraphService.exchangeForLongLivedToken(
       data.accessToken,
@@ -54,10 +54,35 @@ export const connectFacebookAdsHandler = onCallHandler(async (req) => {
     );
   }
 
-  const secretRef = await MetaSecretRepository.saveToken(
-    companyId,
-    longLivedToken,
+  // Inscreve cada página no webhook de leadgen com o token DELA. Best-effort:
+  // uma falha isolada não derruba a conexão, só deixa `subscribed: false`
+  // pra essa página (fica sem receber leads automaticamente até reconectar).
+  const pageTokens: Record<string, string> = {};
+  const pagesWithSubscription = await Promise.all(
+    pages.map(async (p) => {
+      pageTokens[p.id] = p.access_token;
+      let subscribed = false;
+      try {
+        await FacebookGraphService.subscribePageToLeadgen(
+          p.id,
+          p.access_token,
+        );
+        subscribed = true;
+      } catch (err) {
+        logger.error(
+          "connectFacebookAds: falha ao inscrever página no webhook de leads",
+          err,
+          { companyId, pageId: p.id },
+        );
+      }
+      return { pageId: p.id, pageName: p.name, subscribed, forms: [] };
+    }),
   );
+
+  const secretRef = await MetaSecretRepository.saveTokens(companyId, {
+    userToken: longLivedToken,
+    pageTokens,
+  });
 
   logger.info("connectFacebookAds", {
     companyId,
@@ -70,12 +95,7 @@ export const connectFacebookAdsHandler = onCallHandler(async (req) => {
       fbUserId: profile.id,
       fbUserName: profile.name,
       secretRef,
-      pages: pages.map((p) => ({
-        pageId: p.id,
-        pageName: p.name,
-        subscribed: false,
-        forms: [],
-      })),
+      pages: pagesWithSubscription,
     });
 
   return result;

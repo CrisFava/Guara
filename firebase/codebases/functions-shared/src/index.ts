@@ -3,6 +3,7 @@ export { assertUniqueField } from "./validations/assertUniqueField";
 
 // utils
 export { onCallHandler } from "./utils/onCallHandler.util";
+export { onRequestHandler } from "./utils/onRequestHandler.util";
 export { requireAccess } from "./utils/requireAccess.util";
 export { requireCompanyAccess } from "./utils/requireCompanyAccess.util";
 export { getAuthenticatedUser } from "./utils/getAuthenticatedUser.util";

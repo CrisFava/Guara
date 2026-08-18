@@ -3,6 +3,7 @@ import { HttpsError } from "firebase-functions/https";
 import { z } from "zod";
 
 import { onCallHandler, requireCompanyAccess } from "functions-shared";
+import { FacebookGraphService } from "../services/facebook-graph.service";
 import { MetaSecretRepository } from "../repositories/meta-secret.repository";
 import { FacebookAdsIntegrationRepository } from "../repositories/facebook-ads-integration.repository";
 
@@ -26,9 +27,39 @@ export const disconnectFacebookAdsHandler = onCallHandler(async (req) => {
     "às integrações da empresa",
   );
 
-  const secretRef = await FacebookAdsIntegrationRepository.disconnect(companyId);
+  const disconnected = await FacebookAdsIntegrationRepository.disconnect(companyId);
 
-  if (secretRef) {
+  if (disconnected) {
+    const { secretRef, pages } = disconnected;
+
+    try {
+      const { pageTokens } = await MetaSecretRepository.getTokens(secretRef);
+      await Promise.all(
+        pages.map(async (p) => {
+          const pageToken = pageTokens[p.pageId];
+          if (!pageToken) return;
+          try {
+            await FacebookGraphService.unsubscribePageFromLeadgen(
+              p.pageId,
+              pageToken,
+            );
+          } catch (err) {
+            logger.error(
+              "disconnectFacebookAds: falha ao desinscrever página do webhook",
+              err,
+              { companyId, pageId: p.pageId },
+            );
+          }
+        }),
+      );
+    } catch (err) {
+      logger.error(
+        "disconnectFacebookAds: falha ao ler tokens pra desinscrever páginas",
+        err,
+        { companyId },
+      );
+    }
+
     try {
       await MetaSecretRepository.deleteSecret(secretRef);
     } catch (err) {

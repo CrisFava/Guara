@@ -96,13 +96,21 @@ describe("FacebookGraphService", () => {
   });
 
   describe("listPages", () => {
-    it("devolve a lista de páginas administradas pelo usuário", async () => {
+    it("devolve a lista de páginas administradas pelo usuário, com o access_token de cada uma", async () => {
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({
           data: [
-            { id: "102934857612345", name: "Imobiliária Vista Alegre" },
-            { id: "108273645910238", name: "Vista Alegre Empreendimentos" },
+            {
+              id: "102934857612345",
+              name: "Imobiliária Vista Alegre",
+              access_token: "PAGE-TOKEN-102934857612345",
+            },
+            {
+              id: "108273645910238",
+              name: "Vista Alegre Empreendimentos",
+              access_token: "PAGE-TOKEN-108273645910238",
+            },
           ],
           paging: { cursors: { before: "abc", after: "def" } },
         }),
@@ -111,8 +119,16 @@ describe("FacebookGraphService", () => {
       const pages = await FacebookGraphService.listPages(LONG_LIVED_TOKEN);
 
       expect(pages).toEqual([
-        { id: "102934857612345", name: "Imobiliária Vista Alegre" },
-        { id: "108273645910238", name: "Vista Alegre Empreendimentos" },
+        {
+          id: "102934857612345",
+          name: "Imobiliária Vista Alegre",
+          access_token: "PAGE-TOKEN-102934857612345",
+        },
+        {
+          id: "108273645910238",
+          name: "Vista Alegre Empreendimentos",
+          access_token: "PAGE-TOKEN-108273645910238",
+        },
       ]);
     });
 
@@ -126,6 +142,128 @@ describe("FacebookGraphService", () => {
       await expect(
         FacebookGraphService.listPages(LONG_LIVED_TOKEN),
       ).rejects.toThrow(/Graph API \/me\/accounts falhou \(401\)/);
+    });
+  });
+
+  describe("subscribePageToLeadgen", () => {
+    it("inscreve a página no campo leadgen usando o token DELA", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true }),
+      });
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      await FacebookGraphService.subscribePageToLeadgen(
+        "102934857612345",
+        "PAGE-TOKEN-102934857612345",
+      );
+
+      const [calledUrl, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+      expect(calledUrl.pathname).toBe("/v23.0/102934857612345/subscribed_apps");
+      expect(calledUrl.searchParams.get("subscribed_fields")).toBe("leadgen");
+      expect(calledUrl.searchParams.get("access_token")).toBe(
+        "PAGE-TOKEN-102934857612345",
+      );
+      expect(init.method).toBe("POST");
+    });
+
+    it("lança erro quando a Graph API responde com falha", async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        text: async () => "Invalid parameter",
+      }) as unknown as typeof fetch;
+
+      await expect(
+        FacebookGraphService.subscribePageToLeadgen(
+          "102934857612345",
+          "PAGE-TOKEN-102934857612345",
+        ),
+      ).rejects.toThrow(/Graph API \/102934857612345\/subscribed_apps falhou \(400\)/);
+    });
+  });
+
+  describe("unsubscribePageFromLeadgen", () => {
+    it("remove a inscrição da página com o token dela", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      await FacebookGraphService.unsubscribePageFromLeadgen(
+        "102934857612345",
+        "PAGE-TOKEN-102934857612345",
+      );
+
+      const [calledUrl, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+      expect(calledUrl.pathname).toBe("/v23.0/102934857612345/subscribed_apps");
+      expect(calledUrl.searchParams.get("access_token")).toBe(
+        "PAGE-TOKEN-102934857612345",
+      );
+      expect(init.method).toBe("DELETE");
+    });
+
+    it("lança erro quando a Graph API responde com falha", async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        text: async () => "Invalid parameter",
+      }) as unknown as typeof fetch;
+
+      await expect(
+        FacebookGraphService.unsubscribePageFromLeadgen(
+          "102934857612345",
+          "PAGE-TOKEN-102934857612345",
+        ),
+      ).rejects.toThrow(/Graph API \/102934857612345\/subscribed_apps falhou \(400\)/);
+    });
+  });
+
+  describe("getLeadData", () => {
+    it("devolve o field_data do lead usando o token da página", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          id: "9182736450192837",
+          field_data: [
+            { name: "full_name", values: ["João da Silva"] },
+            { name: "phone_number", values: ["+5511999998888"] },
+          ],
+        }),
+      });
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const lead = await FacebookGraphService.getLeadData(
+        "9182736450192837",
+        "PAGE-TOKEN-102934857612345",
+      );
+
+      expect(lead).toEqual({
+        id: "9182736450192837",
+        fieldData: [
+          { name: "full_name", values: ["João da Silva"] },
+          { name: "phone_number", values: ["+5511999998888"] },
+        ],
+      });
+      const calledUrl = new URL(fetchMock.mock.calls[0][0] as string);
+      expect(calledUrl.pathname).toBe("/v23.0/9182736450192837");
+      expect(calledUrl.searchParams.get("fields")).toBe("field_data");
+      expect(calledUrl.searchParams.get("access_token")).toBe(
+        "PAGE-TOKEN-102934857612345",
+      );
+    });
+
+    it("lança erro quando a Graph API responde com falha", async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        text: async () => "Unsupported get request.",
+      }) as unknown as typeof fetch;
+
+      await expect(
+        FacebookGraphService.getLeadData(
+          "9182736450192837",
+          "PAGE-TOKEN-102934857612345",
+        ),
+      ).rejects.toThrow(/Graph API \/9182736450192837 falhou \(400\)/);
     });
   });
 });
