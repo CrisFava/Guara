@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { Notification } from '@/models/notification.model';
+import type { Notification } from '../models/notification.model';
 
 export interface NotificationsContextType {
   notifications: Notification[];

@@ -1,4 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatPhone } from 'frontend-shared/formatters/formatPhone';
+import type { UserProfile } from 'frontend-shared/models/user-profile.model';
 import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import {
@@ -15,8 +17,6 @@ import { Modal } from '@/components/layout/modal.component';
 import { FormInput } from '@/components/ui/form-input.component';
 import { PhoneInput } from '@/components/ui/phone-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { formatPhone } from '@/formatters/formatPhone';
-import type { UserProfile } from '@/models/user-profile.model';
 import {
   companyUsersQueryOptions,
   useDeleteCompanyUserMutation,
@@ -201,7 +201,11 @@ function EditUserModal({
           name="phone"
           control={control}
           render={({ field }) => (
-            <PhoneInput label="Celular" error={errors.phone?.message} {...field} />
+            <PhoneInput
+              label="Celular"
+              error={errors.phone?.message}
+              {...field}
+            />
           )}
         />
       </form>
@@ -213,7 +217,11 @@ function EditUserModal({
           disabled={sendPasswordReset.isPending}
           className="btn-ghost-border w-full justify-center px-4 py-2.5"
         >
-          {sendPasswordReset.isPending ? <Spinner size={14} /> : <MdLockReset size={16} />}
+          {sendPasswordReset.isPending ? (
+            <Spinner size={14} />
+          ) : (
+            <MdLockReset size={16} />
+          )}
           Solicitar troca de senha
         </button>
       </div>
@@ -222,7 +230,9 @@ function EditUserModal({
 }
 
 export function CompanyMembersTab({ companyId }: Props) {
-  const { data: users = [], isLoading } = useQuery(companyUsersQueryOptions(companyId));
+  const { data: users = [], isLoading } = useQuery(
+    companyUsersQueryOptions(companyId),
+  );
   const [showInvite, setShowInvite] = useState(false);
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserProfile | null>(null);
@@ -237,7 +247,9 @@ export function CompanyMembersTab({ companyId }: Props) {
     queryClient.setQueryData<UserProfile[]>(
       companyUsersQueryOptions(companyId).queryKey,
       (prev) =>
-        prev?.map((u) => (u.uid === editingUser.uid ? { ...u, ...updated } : u)),
+        prev?.map((u) =>
+          u.uid === editingUser.uid ? { ...u, ...updated } : u,
+        ),
     );
     setEditingUser(null);
   };

@@ -1,13 +1,14 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import { formatDateLong } from 'frontend-shared/formatters/formatDate';
 import { useState } from 'react';
 import { MdOutlineCampaign } from 'react-icons/md';
 import { toast } from 'react-toastify';
 
+import { AdAccountsTable } from '@/components/company/meta-integration/ad-accounts-table.component';
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
 import { Badge } from '@/components/ui/badge.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { formatDateLong } from '@/formatters/formatDate';
 import {
   facebookAdsSettingsQueryOptions,
   useConnectFacebookAdsMutation,
@@ -50,8 +51,8 @@ function CompanyAdAccounts() {
   const handleConnect = async () => {
     setConnecting(true);
     try {
-      const accessToken = await connectFacebookAccount();
-      await connectFacebookAds.mutateAsync(accessToken);
+      const code = await connectFacebookAccount();
+      await connectFacebookAds.mutateAsync(code);
       toast.success('Conta do Facebook Ads conectada!');
     } catch (err) {
       toast.error(
@@ -80,8 +81,8 @@ function CompanyAdAccounts() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-6 py-10">
-      <div className="mb-8">
+    <div className="mx-auto w-full max-w-3xl space-y-6 px-6 py-10">
+      <div>
         <h1 className="text-3xl font-black tracking-tight text-text">
           Contas de anúncios
         </h1>
@@ -104,7 +105,7 @@ function CompanyAdAccounts() {
         {settings?.connected ? (
           <div className="space-y-1 text-[12px] text-text-sub">
             <p>
-              Conta:{' '}
+              Business:{' '}
               <span className="font-semibold text-text">
                 {settings.fbUserName}
               </span>
@@ -146,6 +147,10 @@ function CompanyAdAccounts() {
           )}
         </div>
       </div>
+
+      {settings?.connected && (
+        <AdAccountsTable accounts={settings.adAccounts} />
+      )}
 
       {showDisconnectModal && (
         <ConfirmDeleteModal

@@ -33,6 +33,12 @@ vi.mock("../../src/repositories/facebook-ads-integration.repository", () => ({
   FacebookAdsIntegrationRepository: { disconnect: mockDisconnect },
 }));
 
+const mockDeleteAllInsights = vi.fn();
+
+vi.mock("../../src/repositories/facebook-ads-insights.repository", () => ({
+  FacebookAdsInsightsRepository: { deleteAll: mockDeleteAllInsights },
+}));
+
 const { disconnectFacebookAdsHandler } = await import(
   "../../src/handlers/disconnectFacebookAds"
 );
@@ -49,6 +55,7 @@ describe("disconnectFacebookAdsHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRequireCompanyAccess.mockReturnValue({ uid: UID, companyId: COMPANY_ID });
+    mockDeleteAllInsights.mockResolvedValue(undefined);
   });
 
   it("rejeita quando companyId não é enviado", async () => {
@@ -72,13 +79,14 @@ describe("disconnectFacebookAdsHandler", () => {
     expect(mockDisconnect).not.toHaveBeenCalled();
   });
 
-  it("não faz nada quando a empresa não tinha integração conectada", async () => {
+  it("não faz nada quando a empresa não tinha integração conectada, mas ainda limpa o cache de insights", async () => {
     mockDisconnect.mockResolvedValueOnce(null);
 
     await disconnectFacebookAdsHandler(buildRequest({ companyId: COMPANY_ID }));
 
     expect(mockGetTokens).not.toHaveBeenCalled();
     expect(mockDeleteSecret).not.toHaveBeenCalled();
+    expect(mockDeleteAllInsights).toHaveBeenCalledWith(COMPANY_ID);
   });
 
   it("desinscreve cada página do webhook e remove o secret no caminho feliz", async () => {
@@ -109,6 +117,17 @@ describe("disconnectFacebookAdsHandler", () => {
       "PAGE-TOKEN-B",
     );
     expect(mockDeleteSecret).toHaveBeenCalledWith(SECRET_REF);
+    expect(mockDeleteAllInsights).toHaveBeenCalledWith(COMPANY_ID);
+  });
+
+  it("não derruba a desconexão se limpar o cache de insights falhar", async () => {
+    mockDisconnect.mockResolvedValueOnce({ secretRef: SECRET_REF, pages: [] });
+    mockGetTokens.mockResolvedValueOnce({ userToken: "user-token", pageTokens: {} });
+    mockDeleteAllInsights.mockRejectedValueOnce(new Error("falhou"));
+
+    await expect(
+      disconnectFacebookAdsHandler(buildRequest({ companyId: COMPANY_ID })),
+    ).resolves.toBeUndefined();
   });
 
   it("ainda remove o secret mesmo se desinscrever uma página falhar", async () => {

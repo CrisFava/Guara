@@ -1,4 +1,4 @@
-import type { CustomClaims } from '@/types/custom-claims.type';
+import type { CustomClaims } from 'frontend-shared/types/custom-claims.type';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 

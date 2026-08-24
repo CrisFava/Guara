@@ -1,15 +1,17 @@
 import { httpsCallable } from 'firebase/functions';
-
 import type {
   AuditLogModel,
   WorkspaceAuditLogModel,
-} from '@/models/audit.model';
+} from 'frontend-shared/models/audit.model';
 import type {
   CompanyOperationalRecord,
   SaveCompanyOperationalDTO,
-} from '@/models/company-operational.model';
-import type { Company, SaveCompanyDTO } from '@/models/company.model';
-import { functions } from '@/utils/firebase.util';
+} from 'frontend-shared/models/company-operational.model';
+import type {
+  Company,
+  SaveCompanyDTO,
+} from 'frontend-shared/models/company.model';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 export default class CompanyService {
   private static listCompaniesCallable = httpsCallable<void, Company[]>(

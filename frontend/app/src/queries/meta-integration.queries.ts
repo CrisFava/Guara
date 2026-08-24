@@ -21,8 +21,8 @@ export function useConnectFacebookAdsMutation(companyId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (accessToken: string) =>
-      MetaIntegrationService.connectFacebookAds(companyId, accessToken),
+    mutationFn: (code: string) =>
+      MetaIntegrationService.connectFacebookAds(companyId, code),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: metaIntegrationKeys.facebookAds(companyId),

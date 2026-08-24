@@ -1,10 +1,10 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { getSessionUser } from 'frontend-shared/server/session';
+import { auth } from 'frontend-shared/utils/firebase.util';
 
 import { ReviewRequiredModal } from '@/components/reviews/review-required-modal.component';
-import { useAuth } from '@/contexts/auth.context';
 import { useFirstAccessAt } from '@/hooks/use-first-access-at.hook';
-import { getSessionUser } from '@/server/session';
-import { auth } from '@/utils/firebase.util';
 import { isReviewDue } from '@/utils/review-due.util';
 
 const COMPANY_PATH_RE = /^\/company\/([^/]+)/;

@@ -18,9 +18,25 @@ const ROUTE_ACCESS: RouteAccessLevel = {
 };
 
 const TABS: SidebarNavItem[] = [
-  { key: 'plans', icon: MdOutlineInventory2, label: 'Planos', to: '/plans', exact: true },
-  { key: 'products', icon: MdOutlineShoppingBag, label: 'Produtos', soon: true },
-  { key: 'playbooks', icon: MdOutlinePlaylistAddCheck, label: 'Playbooks', soon: true },
+  {
+    key: 'plans',
+    icon: MdOutlineInventory2,
+    label: 'Planos',
+    to: '/plans',
+    exact: true,
+  },
+  {
+    key: 'products',
+    icon: MdOutlineShoppingBag,
+    label: 'Produtos',
+    soon: true,
+  },
+  {
+    key: 'playbooks',
+    icon: MdOutlinePlaylistAddCheck,
+    label: 'Playbooks',
+    soon: true,
+  },
 ];
 
 const SIDEBAR_COLLAPSED_KEY = 'plans-sidebar-collapsed';

@@ -1,4 +1,6 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { formatAccessLevel } from 'frontend-shared/formatters/formatAccessLevel';
 import { useRef, useState, useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { MdArrowBack, MdOutlineCameraAlt, MdDelete } from 'react-icons/md';
@@ -9,8 +11,6 @@ import { FormInput } from '@/components/ui/form-input.component';
 import { PhoneInput } from '@/components/ui/phone-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
 import { UserAvatar } from '@/components/ui/user-avatar.component';
-import { useAuth } from '@/contexts/auth.context';
-import { formatAccessLevel } from '@/formatters/formatAccessLevel';
 import {
   useDeleteAvatarMutation,
   useUpdateAccountMutation,
@@ -50,7 +50,9 @@ function UserProfile() {
     claims?.accessLevel === 'admin' || claims?.accessLevel === 'owner';
 
   useEffect(() => {
-    if (!userProfile) {return;}
+    if (!userProfile) {
+      return;
+    }
     reset({
       name: userProfile.name,
       phone: userProfile.phone ?? '',
@@ -58,9 +60,13 @@ function UserProfile() {
   }, [userProfile, reset]);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!userProfile) {return;}
+    if (!userProfile) {
+      return;
+    }
     const file = e.target.files?.[0];
-    if (!file) {return;}
+    if (!file) {
+      return;
+    }
 
     updateAvatar.mutate(
       { uid: userProfile.uid, file },
@@ -71,14 +77,18 @@ function UserProfile() {
           setIsPhotoModalOpen(false);
         },
         onSettled: () => {
-          if (fileInputRef.current) {fileInputRef.current.value = '';}
+          if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+          }
         },
       },
     );
   };
 
   const handlePhotoDelete = () => {
-    if (!userProfile) {return;}
+    if (!userProfile) {
+      return;
+    }
     deleteAvatar.mutate(userProfile.uid, {
       onSuccess: () => {
         downloadUserProfile();
@@ -89,7 +99,9 @@ function UserProfile() {
   };
 
   const onSubmitPersonalInfo = (data: PersonalInfoFields) => {
-    if (!userProfile) {return;}
+    if (!userProfile) {
+      return;
+    }
     updateAccount.mutate(
       { targetId: userProfile.uid, ...data },
       {
@@ -238,7 +250,9 @@ function UserProfile() {
               <button
                 type="button"
                 disabled={
-                  !userProfile.avatarUrl || deleteAvatar.isPending || updateAvatar.isPending
+                  !userProfile.avatarUrl ||
+                  deleteAvatar.isPending ||
+                  updateAvatar.isPending
                 }
                 onClick={handlePhotoDelete}
                 className="btn-danger w-full justify-center disabled:cursor-not-allowed disabled:opacity-40"

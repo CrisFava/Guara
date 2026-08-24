@@ -1,6 +1,11 @@
 import type { ElementType } from 'react';
 import { Suspense, useState } from 'react';
-import { MdClose, MdExtension, MdOutlineCategory, MdOutlinePayments } from 'react-icons/md';
+import {
+  MdClose,
+  MdExtension,
+  MdOutlineCategory,
+  MdOutlinePayments,
+} from 'react-icons/md';
 
 import { FinanceSettingsPanel } from '@/components/settings/finance-settings-panel.component';
 import { IntegrationsSettingsPanel } from '@/components/settings/integrations-settings-panel.component';
@@ -11,7 +16,11 @@ import type { SettingsModuleKey } from '@/contexts/settings-modal.context';
 import { useSettingsModal } from '@/contexts/settings-modal.context';
 
 const TABS: { key: SettingsModuleKey; icon: ElementType; label: string }[] = [
-  { key: 'task-categories', icon: MdOutlineCategory, label: 'Categorias de Tarefa' },
+  {
+    key: 'task-categories',
+    icon: MdOutlineCategory,
+    label: 'Categorias de Tarefa',
+  },
   { key: 'finance', icon: MdOutlinePayments, label: 'Financeiro' },
   { key: 'integrations', icon: MdExtension, label: 'Integrações' },
 ];
@@ -55,7 +64,9 @@ export function SettingsModal() {
       >
         <div className="flex h-[85vh] w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
           <div className="flex w-56 shrink-0 flex-col gap-1 border-r border-border p-3">
-            <h2 className="px-2 py-2 text-[13px] font-bold text-text">Configurações</h2>
+            <h2 className="px-2 py-2 text-[13px] font-bold text-text">
+              Configurações
+            </h2>
             {TABS.map((tab) => (
               <button
                 key={tab.key}
@@ -84,9 +95,15 @@ export function SettingsModal() {
               </button>
             </div>
 
-            <div className={activeTab === 'task-categories' ? 'contents' : 'hidden'}>
+            <div
+              className={
+                activeTab === 'task-categories' ? 'contents' : 'hidden'
+              }
+            >
               <Suspense fallback={<PanelFallback />}>
-                <TaskCategoriesSettingsPanel onDirtyChange={setTaskCategoriesDirty} />
+                <TaskCategoriesSettingsPanel
+                  onDirtyChange={setTaskCategoriesDirty}
+                />
               </Suspense>
             </div>
 
@@ -96,7 +113,9 @@ export function SettingsModal() {
               </Suspense>
             </div>
 
-            <div className={activeTab === 'integrations' ? 'contents' : 'hidden'}>
+            <div
+              className={activeTab === 'integrations' ? 'contents' : 'hidden'}
+            >
               <Suspense fallback={<PanelFallback />}>
                 <IntegrationsSettingsPanel />
               </Suspense>

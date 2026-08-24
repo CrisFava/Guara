@@ -2,8 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 
-import { useAuth } from '@/contexts/auth.context';
-import { NotificationsContext } from '@/contexts/notifications.context';
+import { useAuth } from '../contexts/auth.context';
+import { NotificationsContext } from '../contexts/notifications.context';
 import {
   notificationKeys,
   useMarkNotificationReadMutation,

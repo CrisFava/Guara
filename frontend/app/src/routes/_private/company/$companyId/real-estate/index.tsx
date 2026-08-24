@@ -25,9 +25,7 @@ function CompanyRealEstate() {
 
   const normalizedSearch = search.trim().toLowerCase();
   const filteredItems = normalizedSearch
-    ? items.filter((item) =>
-        item.code.toLowerCase().includes(normalizedSearch),
-      )
+    ? items.filter((item) => item.code.toLowerCase().includes(normalizedSearch))
     : items;
 
   return (

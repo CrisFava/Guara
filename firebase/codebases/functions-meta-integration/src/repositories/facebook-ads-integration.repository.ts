@@ -2,6 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { database } from "functions-shared";
 import type {
+  FacebookAdAccountIntegration,
   FacebookAdsIntegrationDocument,
   FacebookPageIntegration,
 } from "functions-shared";
@@ -15,6 +16,9 @@ function toDTO(
     fbUserId: data.fbUserId,
     fbUserName: data.fbUserName,
     pages: data.pages,
+    adAccounts: data.adAccounts ?? [],
+    selectedAdAccountId: data.selectedAdAccountId ?? null,
+    adAccountsFetchFailed: data.adAccountsFetchFailed ?? false,
     connectedBy: data.connectedBy,
     connectedAt: data.connectedAt?.toMillis() ?? 0,
     updatedAt: data.updatedAt?.toMillis() ?? 0,
@@ -56,6 +60,9 @@ export class FacebookAdsIntegrationRepository {
       fbUserName: string;
       secretRef: string;
       pages: FacebookPageIntegration[];
+      adAccounts: FacebookAdAccountIntegration[];
+      selectedAdAccountId: string | null;
+      adAccountsFetchFailed: boolean;
     },
   ): Promise<FacebookAdsIntegrationDTO> {
     const ref = this.doc(companyId);
@@ -69,6 +76,9 @@ export class FacebookAdsIntegrationRepository {
         fbUserName: data.fbUserName,
         secretRef: data.secretRef,
         pages: data.pages,
+        adAccounts: data.adAccounts,
+        selectedAdAccountId: data.selectedAdAccountId,
+        adAccountsFetchFailed: data.adAccountsFetchFailed,
         connectedBy: uid,
         connectedAt: now,
         updatedAt: now,
@@ -81,6 +91,19 @@ export class FacebookAdsIntegrationRepository {
       data.pages.map((p) => p.pageId),
     );
 
+    const snap = await ref.get();
+    return toDTO(snap.data() as FacebookAdsIntegrationDocument);
+  }
+
+  static async selectAdAccount(
+    companyId: string,
+    adAccountId: string,
+  ): Promise<FacebookAdsIntegrationDTO> {
+    const ref = this.doc(companyId);
+    await ref.set(
+      { selectedAdAccountId: adAccountId, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
     const snap = await ref.get();
     return toDTO(snap.data() as FacebookAdsIntegrationDocument);
   }
@@ -98,6 +121,25 @@ export class FacebookAdsIntegrationRepository {
     await ref.delete();
 
     return { secretRef: data.secretRef, pages: data.pages };
+  }
+
+  static async updatePageSubscription(
+    companyId: string,
+    pageId: string,
+    subscribed: boolean,
+  ): Promise<FacebookAdsIntegrationDTO> {
+    const ref = this.doc(companyId);
+    const snap = await ref.get();
+    const data = snap.data() as FacebookAdsIntegrationDocument;
+
+    const pages = data.pages.map((p) =>
+      p.pageId === pageId ? { ...p, subscribed } : p,
+    );
+
+    await ref.update({ pages, updatedAt: FieldValue.serverTimestamp() });
+
+    const updated = await ref.get();
+    return toDTO(updated.data() as FacebookAdsIntegrationDocument);
   }
 
   private static async linkPages(

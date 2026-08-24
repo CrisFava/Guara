@@ -1,8 +1,8 @@
 import { useNavigate } from '@tanstack/react-router';
+import { formatPhone } from 'frontend-shared/formatters/formatPhone';
+import type { Company } from 'frontend-shared/models/company.model';
 import { MdChevronRight, MdOutlinePeople } from 'react-icons/md';
 
-import { formatPhone } from '@/formatters/formatPhone';
-import type { Company } from '@/models/company.model';
 import { companyColor, companyInitials } from '@/utils/company-color.util';
 
 interface ClientsListProps {

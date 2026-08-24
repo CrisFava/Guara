@@ -1,5 +1,6 @@
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import type { AdminProfile } from 'frontend-shared/models/admin.model';
 import { useState } from 'react';
 import { MdAdd } from 'react-icons/md';
 
@@ -9,7 +10,6 @@ import { InviteAdminModal } from '@/components/team/invite-modal.component';
 import { AdminsTable } from '@/components/team/table.component';
 import { FormInput } from '@/components/ui/form-input.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
-import type { AdminProfile } from '@/models/admin.model';
 import {
   adminKeys,
   adminsQueryOptions,

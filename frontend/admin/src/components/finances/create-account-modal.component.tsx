@@ -1,3 +1,10 @@
+import type { CompanyResume } from 'frontend-shared/models/company.model';
+import {
+  fromDateInput,
+  fromMonthInput,
+  toDateInput,
+  toMonthInput,
+} from 'frontend-shared/utils/date.util';
 import { useId, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { MdClose } from 'react-icons/md';
@@ -12,7 +19,6 @@ import {
 import { FormSelect } from '@/components/ui/form-select.component';
 import { MoneyInput } from '@/components/ui/money-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import type { CompanyResume } from '@/models/company.model';
 import {
   FINANCE_CATEGORY_TYPE_LABELS,
   PAYMENT_METHODS,
@@ -30,12 +36,7 @@ import {
   usePullCompanyContractMutation,
   useSaveTransactionMutation,
 } from '@/queries/finance.queries';
-import {
-  fromDateInput,
-  fromMonthInput,
-  toDateInput,
-  toMonthInput,
-} from '@/utils/date.util';
+
 
 interface FormValues {
   companyLabel: string;

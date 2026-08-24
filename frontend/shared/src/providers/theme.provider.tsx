@@ -1,8 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
-import { ThemeContext } from '@/contexts/theme.context';
-import type { Theme } from '@/contexts/theme.context';
+import { ThemeContext } from '../contexts/theme.context';
+import type { Theme } from '../contexts/theme.context';
 
 interface ThemeProviderProps {
   children: ReactNode;

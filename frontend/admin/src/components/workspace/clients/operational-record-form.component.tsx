@@ -1,3 +1,6 @@
+import { formatDateLong } from 'frontend-shared/formatters/formatDate';
+import type { AdminProfile } from 'frontend-shared/models/admin.model';
+import type { CompanyOperationalRecord } from 'frontend-shared/models/company-operational.model';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 
@@ -5,9 +8,6 @@ import { FormInput } from '@/components/ui/form-input.component';
 import { FormSelect } from '@/components/ui/form-select.component';
 import { PasswordInput } from '@/components/ui/password-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { formatDateLong } from '@/formatters/formatDate';
-import type { AdminProfile } from '@/models/admin.model';
-import type { CompanyOperationalRecord } from '@/models/company-operational.model';
 import { useSaveOperationalRecordMutation } from '@/queries/company.queries';
 
 const RESPONSIBLE_AREAS = [

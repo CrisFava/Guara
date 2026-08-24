@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react';
 
-import { getLocalStorageItem, setLocalStorageItem } from '@/utils/local-storage.util';
+import {
+  getLocalStorageItem,
+  setLocalStorageItem,
+} from '@/utils/local-storage.util';
 
 function readSeen(key: string | null): boolean {
   return key ? getLocalStorageItem(key) === '1' : true;

@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
+import { formatDateLong } from 'frontend-shared/formatters/formatDate';
 import { MdOutlineHistory } from 'react-icons/md';
 
 import { Spinner } from '@/components/ui/spinner.component';
-import { formatDateLong } from '@/formatters/formatDate';
 import { auditLogsQueryOptions } from '@/queries/company.queries';
 import { AUDIT_ACTION_META } from '@/utils/audit-action-meta.util';
 
 type Props = { companyId: string };
 
 export function ClientAuditTab({ companyId }: Props) {
-  const { data: logs = [], isLoading } = useQuery(auditLogsQueryOptions(companyId));
+  const { data: logs = [], isLoading } = useQuery(
+    auditLogsQueryOptions(companyId),
+  );
 
   if (isLoading) {
     return (

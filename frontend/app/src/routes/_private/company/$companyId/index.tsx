@@ -1,5 +1,7 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { useTheme } from 'frontend-shared/contexts/theme.context';
 import { useMemo, useState } from 'react';
 import {
   MdOutlineHandshake,
@@ -14,15 +16,13 @@ import { TaskQuotaCard } from '@/components/company/dashboard/task-quota-card.co
 import { TodayActivitiesCard } from '@/components/company/dashboard/today-activities-card.component';
 import { UpcomingScheduleCard } from '@/components/company/dashboard/upcoming-schedule-card.component';
 import { WelcomeModal } from '@/components/company/dashboard/welcome-modal.component';
-import { useAuth } from '@/contexts/auth.context';
-import { useTheme } from '@/contexts/theme.context';
 import { useIsFirstTime } from '@/hooks/use-is-first-time.hook';
+import { adminTasksBoardColumnsQueryOptions } from '@/queries/admin-tasks-board.queries';
 import {
   crmColumnsQueryOptions,
   crmFunnelsQueryOptions,
   leadsQueryOptions,
 } from '@/queries/company-crm.queries';
-import { adminTasksBoardColumnsQueryOptions } from '@/queries/admin-tasks-board.queries';
 import { companyInternalTasksQueryOptions } from '@/queries/company-internal-task.queries';
 import {
   calendarTasksQueryOptions,
@@ -66,9 +66,7 @@ export const Route = createFileRoute('/_private/company/$companyId/')({
       context.queryClient.ensureQueryData(
         calendarTasksQueryOptions(params.companyId, nextYear, nextMonth),
       ),
-      context.queryClient.ensureQueryData(
-        adminTasksBoardColumnsQueryOptions(),
-      ),
+      context.queryClient.ensureQueryData(adminTasksBoardColumnsQueryOptions()),
       context.queryClient.ensureQueryData(
         clientTasksQueryOptions(params.companyId),
       ),
@@ -219,10 +217,7 @@ function CompanyDashboard() {
             className="flex animate-fade-in"
             style={{ animationDelay: '120ms' }}
           >
-            <TodayActivitiesCard
-              companyId={companyId}
-              tasks={todayTasks}
-            />
+            <TodayActivitiesCard companyId={companyId} tasks={todayTasks} />
           </div>
           <div
             className="flex animate-fade-in"

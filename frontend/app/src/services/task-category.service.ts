@@ -1,7 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
-
-import type { TaskCategory } from '@/models/task.model';
-import { functions } from '@/utils/firebase.util';
+import type { TaskCategory } from 'frontend-shared/models/task.model';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 export default class TaskCategoryService {
   private static listCategoriesCallable = httpsCallable<void, TaskCategory[]>(

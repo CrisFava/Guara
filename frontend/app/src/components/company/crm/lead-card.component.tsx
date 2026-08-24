@@ -1,8 +1,11 @@
+import {
+  DEAL_STATUS_LABELS,
+  TEMPERATURE_LABELS,
+} from 'frontend-shared/models/lead.model';
+import type { CrmTag, Lead } from 'frontend-shared/models/lead.model';
 import type { DragEvent } from 'react';
 import { MdOutlinePhone } from 'react-icons/md';
 
-import { DEAL_STATUS_LABELS, TEMPERATURE_LABELS } from '@/models/lead.model';
-import type { CrmTag, Lead } from '@/models/lead.model';
 
 interface LeadCardProps {
   lead: Lead;

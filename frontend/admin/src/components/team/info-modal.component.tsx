@@ -1,3 +1,6 @@
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import type { AdminProfile } from 'frontend-shared/models/admin.model';
+import type { AdminPermission } from 'frontend-shared/types/permissions.type';
 import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { MdLockReset, MdDelete } from 'react-icons/md';
@@ -9,14 +12,12 @@ import { FormSelect } from '@/components/ui/form-select.component';
 import { PhoneInput } from '@/components/ui/phone-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
 import { ADMIN_PERMISSIONS_META } from '@/constants/permissions.const';
-import { useAuth } from '@/contexts/auth.context';
-import type { AdminProfile } from '@/models/admin.model';
 import {
   useUpdateAdminInfoMutation,
   useUpdatePermissionsMutation,
 } from '@/queries/admin.queries';
 import { useSendPasswordResetMutation } from '@/queries/user.queries';
-import type { AdminPermission } from '@/types/permissions.type';
+
 
 const FORM_ID = 'admin-form';
 const PERMISSION_GROUPS = Object.groupBy(
@@ -204,7 +205,11 @@ export function AdminModal({
           name="phone"
           control={control}
           render={({ field }) => (
-            <PhoneInput label="Celular" error={errors.phone?.message} {...field} />
+            <PhoneInput
+              label="Celular"
+              error={errors.phone?.message}
+              {...field}
+            />
           )}
         />
       </form>

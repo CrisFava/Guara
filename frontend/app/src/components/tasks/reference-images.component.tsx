@@ -29,23 +29,31 @@ export function ReferenceImages({
   const uploadImages = useUploadTaskImagesMutation();
 
   const handleFiles = (files: FileList | null) => {
-    if (!files || files.length === 0) {return;}
+    if (!files || files.length === 0) {
+      return;
+    }
 
     // Create mode — no taskId yet: stage files locally
     if (!taskId && onPendingFilesChange) {
       onPendingFilesChange([...(pendingFiles ?? []), ...Array.from(files)]);
-      if (fileInputRef.current) {fileInputRef.current.value = '';}
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       return;
     }
 
     // Edit mode — upload immediately
-    if (!companyId || !taskId || !onChange) {return;}
+    if (!companyId || !taskId || !onChange) {
+      return;
+    }
     uploadImages.mutate(
       { companyId, taskId, files: Array.from(files) },
       {
         onSuccess: (urls) => onChange([...images, ...urls]),
         onSettled: () => {
-          if (fileInputRef.current) {fileInputRef.current.value = '';}
+          if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+          }
         },
       },
     );
@@ -58,7 +66,9 @@ export function ReferenceImages({
   const canUpload = !!taskId || !!onPendingFilesChange;
 
   if (readonly) {
-    if (images.length === 0) {return null;}
+    if (images.length === 0) {
+      return null;
+    }
     return (
       <div>
         <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-text-sub">

@@ -28,7 +28,9 @@ export function useInviteCompanyUserMutation(companyId: string) {
       await UserService.sendRecoverPasswordEmail(email);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyUserKeys.list(companyId) });
+      queryClient.invalidateQueries({
+        queryKey: companyUserKeys.list(companyId),
+      });
     },
   });
 }

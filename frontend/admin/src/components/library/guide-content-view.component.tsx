@@ -1,7 +1,7 @@
+import type { GuideContent } from 'frontend-shared/models/guide.model';
 import { MdOutlineDescription, MdOutlineLink } from 'react-icons/md';
 
 import { Badge } from '@/components/ui/badge.component';
-import type { GuideContent } from '@/models/guide.model';
 
 interface GuideContentViewProps {
   guide: GuideContent;

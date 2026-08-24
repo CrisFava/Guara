@@ -1,6 +1,7 @@
-import { formatDateShort } from '@/formatters/formatDate';
-import type { CompanyResume } from '@/models/company.model';
-import type { Task, TaskCategory } from '@/models/task.model';
+import { formatDateShort } from 'frontend-shared/formatters/formatDate';
+import type { CompanyResume } from 'frontend-shared/models/company.model';
+import type { Task, TaskCategory } from 'frontend-shared/models/task.model';
+
 import { companyColor, companyInitials } from '@/utils/company-color.util';
 
 const FALLBACK_CATEGORY_COLOR = '#94a3b8';
@@ -13,7 +14,13 @@ interface TaskCardProps {
   onDragStart: (e: React.DragEvent) => void;
 }
 
-export function TaskCard({ task, category, company, onClick, onDragStart }: TaskCardProps) {
+export function TaskCard({
+  task,
+  category,
+  company,
+  onClick,
+  onDragStart,
+}: TaskCardProps) {
   return (
     <div
       draggable
@@ -24,7 +31,9 @@ export function TaskCard({ task, category, company, onClick, onDragStart }: Task
       <div className="mb-2 flex items-center gap-1.5">
         <span
           className="h-2 w-2 shrink-0 rounded-full"
-          style={{ backgroundColor: category?.color ?? FALLBACK_CATEGORY_COLOR }}
+          style={{
+            backgroundColor: category?.color ?? FALLBACK_CATEGORY_COLOR,
+          }}
         />
         <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
           {category?.name ?? 'Sem categoria'}

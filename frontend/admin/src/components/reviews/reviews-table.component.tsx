@@ -1,3 +1,4 @@
+import { formatDateLong } from 'frontend-shared/formatters/formatDate';
 import {
   MdDeleteOutline,
   MdOutlineReviews,
@@ -6,7 +7,6 @@ import {
 } from 'react-icons/md';
 
 import { Spinner } from '@/components/ui/spinner.component';
-import { formatDateLong } from '@/formatters/formatDate';
 import type { Review } from '@/models/review.model';
 
 interface ReviewsTableProps {
@@ -29,7 +29,11 @@ function Stars({ stars }: { stars: number }) {
   );
 }
 
-export function ReviewsTable({ reviews, isLoading, onDelete }: ReviewsTableProps) {
+export function ReviewsTable({
+  reviews,
+  isLoading,
+  onDelete,
+}: ReviewsTableProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">

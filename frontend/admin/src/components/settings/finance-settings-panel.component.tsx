@@ -10,7 +10,10 @@ import {
   FINANCE_CATEGORY_TYPES,
   FINANCE_CATEGORY_TYPE_LABELS,
 } from '@/models/finance.model';
-import type { FinanceAccount, FinanceCategoryType } from '@/models/finance.model';
+import type {
+  FinanceAccount,
+  FinanceCategoryType,
+} from '@/models/finance.model';
 import {
   financeAccountsQueryOptions,
   financeSubcategoriesQueryOptions,
@@ -41,7 +44,9 @@ interface Props {
 
 export function FinanceSettingsPanel({ onDirtyChange }: Props) {
   const queryClient = useQueryClient();
-  const { data: subcategories } = useSuspenseQuery(financeSubcategoriesQueryOptions());
+  const { data: subcategories } = useSuspenseQuery(
+    financeSubcategoriesQueryOptions(),
+  );
   const { data: accounts } = useSuspenseQuery(financeAccountsQueryOptions());
 
   const saveSubcategory = useSaveFinanceSubcategoryMutation();
@@ -51,31 +56,40 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
   const [selectedCategoryType, setSelectedCategoryType] =
     useState<FinanceCategoryType>('receitaRecorrente');
 
-  const [originalSubs, setOriginalSubs] = useState<DraftSubcategoriesByCategory>(
-    () => toDraftSubcategoriesByCategory(subcategories),
+  const [originalSubs, setOriginalSubs] =
+    useState<DraftSubcategoriesByCategory>(() =>
+      toDraftSubcategoriesByCategory(subcategories),
+    );
+  const [draftSubs, setDraftSubs] = useState<DraftSubcategoriesByCategory>(() =>
+    toDraftSubcategoriesByCategory(subcategories),
   );
-  const [draftSubs, setDraftSubs] = useState<DraftSubcategoriesByCategory>(
-    () => toDraftSubcategoriesByCategory(subcategories),
+  const [removedSubcategoryIds, setRemovedSubcategoryIds] = useState<string[]>(
+    [],
   );
-  const [removedSubcategoryIds, setRemovedSubcategoryIds] = useState<string[]>([]);
 
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
   const [showAddSub, setShowAddSub] = useState(false);
   const [newSubName, setNewSubName] = useState('');
-  const [removingSub, setRemovingSub] = useState<RemovingSubcategory | null>(null);
+  const [removingSub, setRemovingSub] = useState<RemovingSubcategory | null>(
+    null,
+  );
 
   const newSubInputRef = useRef<HTMLInputElement>(null);
 
   const [isSaving, setIsSaving] = useState(false);
 
-  const [editingAccount, setEditingAccount] = useState<FinanceAccount | undefined>(
-    undefined,
-  );
+  const [editingAccount, setEditingAccount] = useState<
+    FinanceAccount | undefined
+  >(undefined);
   const [showAccountModal, setShowAccountModal] = useState(false);
 
-  const dirty = isSubcategoriesDirty(draftSubs, originalSubs, removedSubcategoryIds);
+  const dirty = isSubcategoriesDirty(
+    draftSubs,
+    originalSubs,
+    removedSubcategoryIds,
+  );
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -121,7 +135,11 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
       }));
       return;
     }
-    setRemovingSub({ categoryType: selectedCategoryType, key: sub.key, name: sub.name });
+    setRemovingSub({
+      categoryType: selectedCategoryType,
+      key: sub.key,
+      name: sub.name,
+    });
   };
 
   const handleConfirmRemoveSubcategory = () => {
@@ -190,8 +208,10 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
             (o) => o.subcategoryId === sub.subcategoryId,
           );
           const changed =
-            !sub.subcategoryId || origIndex === -1 ||
-            originalGroup[origIndex].name !== sub.name || origIndex !== i;
+            !sub.subcategoryId ||
+            origIndex === -1 ||
+            originalGroup[origIndex].name !== sub.name ||
+            origIndex !== i;
           if (changed) {
             await saveSubcategory.mutateAsync({
               subcategoryId: sub.subcategoryId,
@@ -207,7 +227,9 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
       }
 
       toast.success('Configurações salvas!');
-      const freshSubs = await queryClient.fetchQuery(financeSubcategoriesQueryOptions());
+      const freshSubs = await queryClient.fetchQuery(
+        financeSubcategoriesQueryOptions(),
+      );
       resetSubcategoriesDraft(freshSubs);
     } catch {
       toast.error('Não foi possível salvar. Tente novamente.');
@@ -222,7 +244,8 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
         <div>
           <h1 className="text-[18px] font-bold text-text">Financeiro</h1>
           <p className="mt-0.5 text-[12px] text-text-sub">
-            Subcategorias e contas bancárias usadas nos lançamentos do módulo Financeiro.
+            Subcategorias e contas bancárias usadas nos lançamentos do módulo
+            Financeiro.
           </p>
         </div>
       </div>
@@ -277,7 +300,8 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
 
             <div className="flex flex-1 flex-col gap-2">
               <h2 className="text-[13px] font-bold text-text">
-                Subcategorias de {FINANCE_CATEGORY_TYPE_LABELS[selectedCategoryType]}
+                Subcategorias de{' '}
+                {FINANCE_CATEGORY_TYPE_LABELS[selectedCategoryType]}
               </h2>
 
               {currentSubGroup.length === 0 && !showAddSub && (
@@ -326,7 +350,9 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
                 >
                   <input
                     value={sub.name}
-                    onChange={(e) => handleRenameSubcategory(sub.key, e.target.value)}
+                    onChange={(e) =>
+                      handleRenameSubcategory(sub.key, e.target.value)
+                    }
                     className="flex-1 bg-transparent text-[13px] text-text outline-none"
                   />
                   {!sub.subcategoryId && (
@@ -400,7 +426,9 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
 
         {section === 'accounts' && (
           <div className="flex w-full max-w-sm flex-col gap-2">
-            <h2 className="text-[13px] font-bold text-text">Contas bancárias</h2>
+            <h2 className="text-[13px] font-bold text-text">
+              Contas bancárias
+            </h2>
 
             {accounts.length === 0 && (
               <p className="mb-1 text-[12px] text-text-muted">

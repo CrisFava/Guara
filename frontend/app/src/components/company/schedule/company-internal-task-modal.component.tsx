@@ -1,3 +1,9 @@
+import {
+  DEFAULT_COMPANY_INTERNAL_TASK_COLOR,
+  COMPANY_INTERNAL_TASK_COLOR_PRESETS,
+  type CompanyInternalTask,
+  type SaveCompanyInternalTaskDTO,
+} from 'frontend-shared/models/company-internal-task.model';
 import { useEffect, useState } from 'react';
 import { MdCheck, MdClose } from 'react-icons/md';
 import { toast } from 'react-toastify';
@@ -5,12 +11,6 @@ import { toast } from 'react-toastify';
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
 import { FormInput } from '@/components/ui/form-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import {
-  DEFAULT_COMPANY_INTERNAL_TASK_COLOR,
-  COMPANY_INTERNAL_TASK_COLOR_PRESETS,
-  type CompanyInternalTask,
-  type SaveCompanyInternalTaskDTO,
-} from '@/models/company-internal-task.model';
 import {
   useDeleteCompanyInternalTaskMutation,
   useSaveCompanyInternalTaskMutation,

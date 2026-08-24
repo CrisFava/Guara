@@ -1,7 +1,10 @@
 import { httpsCallable } from 'firebase/functions';
-
-import type { Guide, GuideContent, SaveGuideDTO } from '@/models/guide.model';
-import { functions } from '@/utils/firebase.util';
+import type {
+  Guide,
+  GuideContent,
+  SaveGuideDTO,
+} from 'frontend-shared/models/guide.model';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 export default class LibraryService {
   private static listGuidesCallable = httpsCallable<void, Guide[]>(

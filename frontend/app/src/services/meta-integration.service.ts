@@ -1,11 +1,10 @@
 import { httpsCallable } from 'firebase/functions';
-
-import type { FacebookAdsIntegration } from '@/models/meta-integration.model';
-import { functions } from '@/utils/firebase.util';
+import type { FacebookAdsIntegration } from 'frontend-shared/models/meta-integration.model';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 export default class MetaIntegrationService {
   private static connectFacebookAdsCallable = httpsCallable<
-    { companyId: string; accessToken: string },
+    { companyId: string; code: string },
     FacebookAdsIntegration
   >(functions, 'connectFacebookAdsHandler');
 
@@ -21,9 +20,9 @@ export default class MetaIntegrationService {
 
   static async connectFacebookAds(
     companyId: string,
-    accessToken: string,
+    code: string,
   ): Promise<FacebookAdsIntegration> {
-    const r = await this.connectFacebookAdsCallable({ companyId, accessToken });
+    const r = await this.connectFacebookAdsCallable({ companyId, code });
     return r.data;
   }
 

@@ -3,8 +3,8 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import type { Guide, SaveGuideDTO } from 'frontend-shared/models/guide.model';
 
-import type { Guide, SaveGuideDTO } from '@/models/guide.model';
 import LibraryService from '@/services/library.service';
 
 export const libraryKeys = {
@@ -61,9 +61,7 @@ export function useDeleteGuideMutation() {
     mutationFn: (guideId: string) => LibraryService.deleteGuide(guideId),
     onMutate: async (guideId) => {
       await queryClient.cancelQueries({ queryKey: libraryKeys.guides() });
-      const previous = queryClient.getQueryData<Guide[]>(
-        libraryKeys.guides(),
-      );
+      const previous = queryClient.getQueryData<Guide[]>(libraryKeys.guides());
       queryClient.setQueryData<Guide[]>(libraryKeys.guides(), (old) =>
         old?.filter((g) => g.guideId !== guideId),
       );

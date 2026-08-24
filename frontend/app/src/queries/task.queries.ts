@@ -1,6 +1,9 @@
 import { queryOptions, useMutation } from '@tanstack/react-query';
+import type {
+  CreateClientTaskDTO,
+  Task,
+} from 'frontend-shared/models/task.model';
 
-import type { CreateClientTaskDTO, Task } from '@/models/task.model';
 import TaskService from '@/services/task.service';
 
 export const taskKeys = {
@@ -36,7 +39,9 @@ interface UploadTaskImagesVars {
 export function useUploadTaskImagesMutation() {
   return useMutation({
     mutationFn: ({ companyId, taskId, files }: UploadTaskImagesVars) =>
-      Promise.all(files.map((f) => TaskService.uploadImage(companyId, taskId, f))),
+      Promise.all(
+        files.map((f) => TaskService.uploadImage(companyId, taskId, f)),
+      ),
   });
 }
 
@@ -60,7 +65,11 @@ export function useApproveClientTaskMutation() {
 
 export function useCreateClientTaskMutation() {
   return useMutation({
-    mutationFn: async ({ dto, companyId, pendingFiles }: CreateClientTaskVars): Promise<Task> => {
+    mutationFn: async ({
+      dto,
+      companyId,
+      pendingFiles,
+    }: CreateClientTaskVars): Promise<Task> => {
       const created = await TaskService.createClientTask(dto, companyId);
 
       if (pendingFiles.length === 0) {
@@ -68,7 +77,9 @@ export function useCreateClientTaskMutation() {
       }
 
       const urls = await Promise.all(
-        pendingFiles.map((f) => TaskService.uploadImage(companyId, created.taskId, f)),
+        pendingFiles.map((f) =>
+          TaskService.uploadImage(companyId, created.taskId, f),
+        ),
       );
       await TaskService.updateClientTaskImages(created.taskId, urls, companyId);
       return { ...created, referenceImages: urls };

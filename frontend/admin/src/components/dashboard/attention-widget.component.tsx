@@ -51,10 +51,7 @@ function StatCard({
       {items && items.length > 0 && (
         <ul className="mt-2 space-y-1 border-t border-border/60 pt-2">
           {items.map((item) => (
-            <li
-              key={item}
-              className="truncate text-[11px] text-text-sub"
-            >
+            <li key={item} className="truncate text-[11px] text-text-sub">
               {item}
             </li>
           ))}

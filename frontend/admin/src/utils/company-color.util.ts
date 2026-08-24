@@ -11,7 +11,9 @@ export const COMPANY_COLORS = [
 
 export function companyColor(id: string): string {
   let h = 0;
-  for (const c of id) {h = ((h << 5) - h + c.charCodeAt(0)) | 0;}
+  for (const c of id) {
+    h = ((h << 5) - h + c.charCodeAt(0)) | 0;
+  }
   return COMPANY_COLORS[Math.abs(h) % COMPANY_COLORS.length];
 }
 

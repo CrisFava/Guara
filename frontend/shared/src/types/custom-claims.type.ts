@@ -1,4 +1,4 @@
-import type { AdminPermission } from '@/types/permissions.type';
+import type { AdminPermission } from './permissions.type';
 
 export type CustomClaims =
   | {

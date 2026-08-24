@@ -1,5 +1,5 @@
-import { useAuth } from '@/contexts/auth.context';
 import { Link } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
 import React from 'react';
 import {
   MdOutlineDashboard,
@@ -11,8 +11,9 @@ import {
   MdChevronRight,
   MdClose,
   MdOutlineSupportAgent,
-  MdOutlineCampaign,
+  MdOutlineTrendingUp,
 } from 'react-icons/md';
+import { SiGitconnected } from 'react-icons/si';
 
 const SUPPORT_PHONE = '5519997834256';
 const SUPPORT_URL = `https://wa.me/${SUPPORT_PHONE}`;
@@ -22,6 +23,7 @@ interface NavItem {
     | '/company/$companyId'
     | '/company/$companyId/schedule'
     | '/company/$companyId/crm'
+    | '/company/$companyId/marketing'
     | '/company/$companyId/real-estate'
     | '/company/$companyId/library'
     | '/company/$companyId/team'
@@ -52,6 +54,12 @@ const NAV_ITEMS: NavItem[] = [
     exact: false,
   },
   {
+    to: '/company/$companyId/marketing',
+    label: 'Marketing',
+    icon: MdOutlineTrendingUp,
+    exact: false,
+  },
+  {
     to: '/company/$companyId/real-estate',
     label: 'Imóveis',
     icon: MdOutlineApartment,
@@ -66,7 +74,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     to: '/company/$companyId/integrations',
     label: 'Integrações',
-    icon: MdOutlineCampaign,
+    icon: SiGitconnected,
     exact: false,
     beta: true,
   },

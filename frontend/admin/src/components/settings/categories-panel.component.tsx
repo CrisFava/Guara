@@ -1,8 +1,8 @@
+import { COLUMN_COLOR_PRESETS } from 'frontend-shared/models/admin-tasks-board.model';
 import { useRef, useState } from 'react';
 import { MdAdd, MdCheck, MdDeleteOutline } from 'react-icons/md';
 
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
-import { COLUMN_COLOR_PRESETS } from '@/models/admin-tasks-board.model';
 import type { DraftCategory } from '@/utils/task-category-draft.util';
 
 interface Props {
@@ -27,7 +27,9 @@ export function CategoriesPanel({
 
   const [showAdd, setShowAdd] = useState(false);
   const [newName, setNewName] = useState('');
-  const [newColor, setNewColor] = useState<string>(COLUMN_COLOR_PRESETS[0].value);
+  const [newColor, setNewColor] = useState<string>(
+    COLUMN_COLOR_PRESETS[0].value,
+  );
   const newInputRef = useRef<HTMLInputElement>(null);
 
   const [removingKey, setRemovingKey] = useState<string | null>(null);
@@ -181,7 +183,10 @@ export function CategoriesPanel({
                 style={{ backgroundColor: preset.value }}
               >
                 {newColor === preset.value && (
-                  <MdCheck size={12} className="absolute inset-0 m-auto text-white" />
+                  <MdCheck
+                    size={12}
+                    className="absolute inset-0 m-auto text-white"
+                  />
                 )}
               </button>
             ))}

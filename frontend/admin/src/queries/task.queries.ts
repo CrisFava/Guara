@@ -3,8 +3,8 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import type { SaveTaskDTO, Task } from 'frontend-shared/models/task.model';
 
-import type { SaveTaskDTO, Task } from '@/models/task.model';
 import TaskService from '@/services/task.service';
 
 export const taskKeys = {
@@ -59,7 +59,12 @@ export function useSaveTaskMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ dto, companyId, isEditing, pendingFiles }: SaveTaskVars): Promise<Task> => {
+    mutationFn: async ({
+      dto,
+      companyId,
+      isEditing,
+      pendingFiles,
+    }: SaveTaskVars): Promise<Task> => {
       const saved = await TaskService.saveTask(dto);
 
       if (isEditing || pendingFiles.length === 0) {
@@ -67,7 +72,9 @@ export function useSaveTaskMutation() {
       }
 
       const newUrls = await Promise.all(
-        pendingFiles.map((f) => TaskService.uploadImage(companyId, saved.taskId, f)),
+        pendingFiles.map((f) =>
+          TaskService.uploadImage(companyId, saved.taskId, f),
+        ),
       );
       return TaskService.saveTask({
         ...dto,
@@ -90,7 +97,9 @@ interface UploadTaskImagesVars {
 export function useUploadTaskImagesMutation() {
   return useMutation({
     mutationFn: ({ companyId, taskId, files }: UploadTaskImagesVars) =>
-      Promise.all(files.map((f) => TaskService.uploadImage(companyId, taskId, f))),
+      Promise.all(
+        files.map((f) => TaskService.uploadImage(companyId, taskId, f)),
+      ),
   });
 }
 

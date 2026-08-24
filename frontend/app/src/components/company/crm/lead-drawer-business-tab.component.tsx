@@ -1,9 +1,3 @@
-import { Controller, useFormContext, useWatch } from 'react-hook-form';
-
-import type { FormValues } from './lead-drawer.component';
-
-import { FormInput } from '@/components/ui/form-input.component';
-import { FormSelect } from '@/components/ui/form-select.component';
 import {
   BUSINESS_TYPES,
   BUSINESS_TYPE_LABELS,
@@ -11,7 +5,13 @@ import {
   PROPERTY_TYPE_LABELS,
   PURPOSES,
   PURPOSE_LABELS,
-} from '@/models/lead.model';
+} from 'frontend-shared/models/lead.model';
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
+
+import type { FormValues } from './lead-drawer.component';
+
+import { FormInput } from '@/components/ui/form-input.component';
+import { FormSelect } from '@/components/ui/form-select.component';
 
 export function LeadBusinessTab() {
   const { register, control } = useFormContext<FormValues>();

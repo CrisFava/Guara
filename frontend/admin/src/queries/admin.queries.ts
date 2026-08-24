@@ -3,12 +3,12 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import type { AdminProfile } from 'frontend-shared/models/admin.model';
+import type { AdminPermission } from 'frontend-shared/types/permissions.type';
 
-import type { AdminProfile } from '@/models/admin.model';
 import AdminService from '@/services/admin.service';
 import type { UpdateAdminDTO } from '@/services/admin.service';
 import UserService from '@/services/user.service';
-import type { AdminPermission } from '@/types/permissions.type';
 
 export const adminKeys = {
   all: ['admins'] as const,

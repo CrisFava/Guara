@@ -231,9 +231,13 @@ Link:disabled {
 
   .bg-auth-image {
     background-image:
-      linear-gradient(160deg, rgba(13, 13, 13, 0.6) 0%, rgba(13, 13, 13, 0.3) 50%, rgba(13, 13, 13, 0.6) 100%),
-      var(--gradient),
-      url('/images/auth-background.png');
+      linear-gradient(
+        160deg,
+        rgba(13, 13, 13, 0.6) 0%,
+        rgba(13, 13, 13, 0.3) 50%,
+        rgba(13, 13, 13, 0.6) 100%
+      ),
+      var(--gradient), url('/images/auth-background.png');
     background-blend-mode: normal, soft-light, normal;
     background-position: center;
     background-size: cover;

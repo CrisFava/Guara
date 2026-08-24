@@ -11,7 +11,12 @@ interface Props {
   onReorder: (fromKey: string, toKey: string) => void;
 }
 
-export function SubcategoriesPanel({ category, onAdd, onRemove, onReorder }: Props) {
+export function SubcategoriesPanel({
+  category,
+  onAdd,
+  onRemove,
+  onReorder,
+}: Props) {
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
@@ -64,7 +69,8 @@ export function SubcategoriesPanel({ category, onAdd, onRemove, onReorder }: Pro
   return (
     <div className="flex flex-1 flex-col gap-2">
       <h2 className="text-[13px] font-bold text-text">
-        Subcategorias de <span style={{ color: category.color }}>{category.name}</span>
+        Subcategorias de{' '}
+        <span style={{ color: category.color }}>{category.name}</span>
       </h2>
 
       {subcategories.length === 0 && !showAdd && (

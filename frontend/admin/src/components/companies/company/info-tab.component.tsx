@@ -1,3 +1,10 @@
+import { formatCNPJ } from 'frontend-shared/formatters/formatCnpj';
+import { formatDateLong } from 'frontend-shared/formatters/formatDate';
+import { formatPhone } from 'frontend-shared/formatters/formatPhone';
+import type {
+  Company,
+  SaveCompanyDTO,
+} from 'frontend-shared/models/company.model';
 import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
@@ -19,10 +26,6 @@ import { FormSelect } from '@/components/ui/form-select.component';
 import { PhoneInput } from '@/components/ui/phone-input.component';
 import { Section } from '@/components/ui/section.component';
 import { BRAZILIAN_STATES } from '@/constants/brazilian-states.const';
-import { formatCNPJ } from '@/formatters/formatCnpj';
-import { formatDateLong } from '@/formatters/formatDate';
-import { formatPhone } from '@/formatters/formatPhone';
-import type { Company, SaveCompanyDTO } from '@/models/company.model';
 import { useSaveCompanyMutation } from '@/queries/company.queries';
 
 const FORM_ID = 'client-info-form';
@@ -234,7 +237,11 @@ export function ClientInfoTab({ company, onSaved }: Props) {
               name="companyStage"
               control={control}
               render={({ field }) => (
-                <FormSelect label="Estágio" {...field} value={field.value ?? ''}>
+                <FormSelect
+                  label="Estágio"
+                  {...field}
+                  value={field.value ?? ''}
+                >
                   <option value="comercial">Comercial</option>
                   <option value="operacional">Operacional</option>
                   <option value="inactive">Inativo</option>
@@ -252,7 +259,11 @@ export function ClientInfoTab({ company, onSaved }: Props) {
                 name="business.businessSector"
                 control={control}
                 render={({ field }) => (
-                  <FormSelect label="Setor de atuação" {...field} value={field.value ?? ''}>
+                  <FormSelect
+                    label="Setor de atuação"
+                    {...field}
+                    value={field.value ?? ''}
+                  >
                     <option value="imobiliaria">Imobiliária</option>
                     <option value="construtora">Construtora</option>
                     <option value="incorporadora">Incorporadora</option>
@@ -295,7 +306,11 @@ export function ClientInfoTab({ company, onSaved }: Props) {
                 name="business.revenueRange"
                 control={control}
                 render={({ field }) => (
-                  <FormSelect label="Faixa de faturamento" {...field} value={field.value ?? ''}>
+                  <FormSelect
+                    label="Faixa de faturamento"
+                    {...field}
+                    value={field.value ?? ''}
+                  >
                     <option value="">Não informado</option>
                     <option value="UpTo500K">Até R$ 500K</option>
                     <option value="From500KTo2M">R$ 500K a R$ 2M</option>

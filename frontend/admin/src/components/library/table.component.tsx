@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
+import type { Guide } from 'frontend-shared/models/guide.model';
 import {
   MdOutlineMenuBook,
   MdOutlineLink,
@@ -7,7 +8,6 @@ import {
 
 import { Badge } from '@/components/ui/badge.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import type { Guide } from '@/models/guide.model';
 import {
   copyPublicGuideLink,
   sharePublicGuideLink,

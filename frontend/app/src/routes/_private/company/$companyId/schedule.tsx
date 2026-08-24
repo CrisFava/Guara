@@ -4,11 +4,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import type { Task } from 'frontend-shared/models/task.model';
 import { useState } from 'react';
 
 import { CompanyScheduleCalendar } from '@/components/company/schedule/calendar.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import type { Task } from '@/models/task.model';
 import { adminTasksBoardColumnsQueryOptions } from '@/queries/admin-tasks-board.queries';
 import { companyInternalTasksQueryOptions } from '@/queries/company-internal-task.queries';
 import { taskCategoriesQueryOptions } from '@/queries/task-category.queries';

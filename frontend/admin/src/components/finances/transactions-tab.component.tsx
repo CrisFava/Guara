@@ -1,4 +1,15 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { formatCurrency } from 'frontend-shared/formatters/formatCurrency';
+import {
+  formatDateShort,
+  formatMonthYear,
+} from 'frontend-shared/formatters/formatDate';
+import {
+  formatCompetencia,
+  fromDateInput,
+  parseCompetencia,
+  toDateInput,
+} from 'frontend-shared/utils/date.util';
 import { useMemo, useRef, useState } from 'react';
 import { MdAdd, MdDeleteOutline, MdEdit } from 'react-icons/md';
 import { toast } from 'react-toastify';
@@ -25,8 +36,6 @@ import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.com
 import { UnsavedChangesModal } from '@/components/settings/unsaved-changes-modal.component';
 import { Badge } from '@/components/ui/badge.component';
 import { FormSelect } from '@/components/ui/form-select.component';
-import { formatCurrency } from '@/formatters/formatCurrency';
-import { formatDateShort, formatMonthYear } from '@/formatters/formatDate';
 import {
   FINANCE_CATEGORY_TYPE_LABELS,
   FINANCE_CATEGORY_TYPES,
@@ -53,12 +62,7 @@ import {
   useSaveTransactionMutation,
   useUnmarkTransactionPaidMutation,
 } from '@/queries/finance.queries';
-import {
-  formatCompetencia,
-  fromDateInput,
-  parseCompetencia,
-  toDateInput,
-} from '@/utils/date.util';
+
 
 const STATUS_BADGE_VARIANT: Record<
   TransactionStatus,

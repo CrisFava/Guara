@@ -1,15 +1,20 @@
+import {
+  CRM_COLUMN_COLOR_PRESETS,
+  DEAL_STATUS_LABELS,
+  DEAL_STATUSES,
+} from 'frontend-shared/models/lead.model';
+import type {
+  CrmColumn,
+  CrmTag,
+  DealStatus,
+  Lead,
+} from 'frontend-shared/models/lead.model';
 import { useMemo, useRef, useState } from 'react';
 import { MdAdd, MdCheck, MdDeleteOutline } from 'react-icons/md';
 import { toast } from 'react-toastify';
 
 import { LeadCard } from '@/components/company/crm/lead-card.component';
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
-import {
-  CRM_COLUMN_COLOR_PRESETS,
-  DEAL_STATUS_LABELS,
-  DEAL_STATUSES,
-} from '@/models/lead.model';
-import type { CrmColumn, CrmTag, DealStatus, Lead } from '@/models/lead.model';
 import {
   useAddCrmColumnMutation,
   useRemoveCrmColumnMutation,

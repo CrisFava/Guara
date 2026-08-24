@@ -19,10 +19,26 @@ const ROUTE_ACCESS: RouteAccessLevel = {
 };
 
 const TABS: SidebarNavItem[] = [
-  { key: 'guides', icon: MdOutlineMenuBook, label: 'Guias de Conteúdo', to: '/library', exact: true },
-  { key: 'playbooks', icon: MdOutlinePlaylistAddCheck, label: 'Playbooks', soon: true },
+  {
+    key: 'guides',
+    icon: MdOutlineMenuBook,
+    label: 'Guias de Conteúdo',
+    to: '/library',
+    exact: true,
+  },
+  {
+    key: 'playbooks',
+    icon: MdOutlinePlaylistAddCheck,
+    label: 'Playbooks',
+    soon: true,
+  },
   { key: 'materials', icon: MdOutlineFolder, label: 'Materiais', soon: true },
-  { key: 'strategies', icon: MdOutlineInsights, label: 'Estratégias', soon: true },
+  {
+    key: 'strategies',
+    icon: MdOutlineInsights,
+    label: 'Estratégias',
+    soon: true,
+  },
 ];
 
 const SIDEBAR_COLLAPSED_KEY = 'library-sidebar-collapsed';

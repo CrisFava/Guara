@@ -1,5 +1,6 @@
 import * as ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
+import type { RealEstate } from 'frontend-shared/models/real-estate.model';
 import * as XLSX from 'xlsx';
 
 import { buildExportSheetData } from './export.util';
@@ -10,7 +11,6 @@ import {
 } from './headers.util';
 import { buildTemplateSheetData } from './template.util';
 
-import type { RealEstate } from '@/models/real-estate.model';
 
 const HEADER_FILL = 'FFFF6A00'; // marca: --orange (#ff6a00)
 const INSTRUCTION_COLOR = 'FF6B7280';
@@ -44,7 +44,10 @@ async function writeXlsx(data: RealEstateSheetData): Promise<Blob> {
   data.dataRows.forEach((row) => sheet.addRow(row));
 
   data.headers.forEach((header, i) => {
-    sheet.getColumn(i + 1).width = Math.min(Math.max(header.length + 2, 12), 32);
+    sheet.getColumn(i + 1).width = Math.min(
+      Math.max(header.length + 2, 12),
+      32,
+    );
   });
 
   sheet.views = [{ state: 'frozen', ySplit: 2 }];

@@ -1,11 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createRouter as createTanStackRouter } from '@tanstack/react-router';
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
+import type { CustomClaims } from 'frontend-shared/types/custom-claims.type';
+import { createQueryClient } from 'frontend-shared/utils/queryClient.util';
 
 import { routeTree } from './routeTree.gen';
-
-import type { CustomClaims } from '@/types/custom-claims.type';
-import { createQueryClient } from '@/utils/queryClient.util';
 
 export interface RouterContext {
   sessionUser: CustomClaims | null;

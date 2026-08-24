@@ -3,9 +3,12 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import type { SaveCompanyOperationalDTO } from 'frontend-shared/models/company-operational.model';
+import type {
+  Company,
+  SaveCompanyDTO,
+} from 'frontend-shared/models/company.model';
 
-import type { SaveCompanyOperationalDTO } from '@/models/company-operational.model';
-import type { Company, SaveCompanyDTO } from '@/models/company.model';
 import CompanyService from '@/services/company.service';
 
 export const companyKeys = {

@@ -1,3 +1,12 @@
+import type {
+  DocumentationStatus,
+  Furnishings,
+  PropertyFeature,
+  PropertyType,
+  RealEstateCondition,
+  RealEstatePurpose,
+  RealEstateStatus,
+} from 'frontend-shared/models/real-estate.model';
 import * as XLSX from 'xlsx';
 
 import {
@@ -16,15 +25,6 @@ import {
 } from './headers.util';
 
 import { BRAZILIAN_STATES } from '@/constants/brazilian-states.const';
-import type {
-  DocumentationStatus,
-  Furnishings,
-  PropertyFeature,
-  PropertyType,
-  RealEstateCondition,
-  RealEstatePurpose,
-  RealEstateStatus,
-} from '@/models/real-estate.model';
 
 export interface ImportRealEstateRow {
   rowNumber: number;
@@ -164,7 +164,9 @@ function parseBoolean(raw: unknown): boolean | undefined {
   if (typeof raw === 'boolean') {
     return raw;
   }
-  const s = String(raw ?? '').trim().toLowerCase();
+  const s = String(raw ?? '')
+    .trim()
+    .toLowerCase();
   if (!s) {
     return undefined;
   }

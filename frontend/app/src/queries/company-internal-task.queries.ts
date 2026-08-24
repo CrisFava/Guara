@@ -3,8 +3,8 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import type { SaveCompanyInternalTaskDTO } from 'frontend-shared/models/company-internal-task.model';
 
-import type { SaveCompanyInternalTaskDTO } from '@/models/company-internal-task.model';
 import CompanyInternalTaskService from '@/services/company-internal-task.service';
 
 export const companyInternalTaskKeys = {
@@ -16,7 +16,8 @@ export const companyInternalTaskKeys = {
 export const companyInternalTasksQueryOptions = (companyId: string) =>
   queryOptions({
     queryKey: companyInternalTaskKeys.list(companyId),
-    queryFn: () => CompanyInternalTaskService.listCompanyInternalTasks(companyId),
+    queryFn: () =>
+      CompanyInternalTaskService.listCompanyInternalTasks(companyId),
   });
 
 export function useSaveCompanyInternalTaskMutation(companyId: string) {

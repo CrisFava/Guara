@@ -1,14 +1,14 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { formatPhone } from 'frontend-shared/formatters/formatPhone';
+import type { Company } from 'frontend-shared/models/company.model';
 import { MdOpenInNew } from 'react-icons/md';
 
 import { AdminPageContainer } from '@/components/ui/page-container.component';
 import { Spinner } from '@/components/ui/spinner.component';
 import { ClientsList } from '@/components/workspace/clients/clients-list.component';
 import { OperationalRecordForm } from '@/components/workspace/clients/operational-record-form.component';
-import { formatPhone } from '@/formatters/formatPhone';
 import { useWorkspaceFilter } from '@/hooks/use-workspace-filter.hook';
-import type { Company } from '@/models/company.model';
 import { adminsQueryOptions } from '@/queries/admin.queries';
 import {
   companiesQueryOptions,

@@ -1,8 +1,9 @@
+import { formatDateShort } from 'frontend-shared/formatters/formatDate';
+import type { Task, TaskCategory } from 'frontend-shared/models/task.model';
 import { useMemo } from 'react';
 import { MdOutlineInventory2 } from 'react-icons/md';
 
-import { formatDateShort } from '@/formatters/formatDate';
-import type { Task, TaskCategory } from '@/models/task.model';
+
 import { companyColor, companyInitials } from '@/utils/company-color.util';
 
 const MONTHS = [
@@ -36,7 +37,11 @@ function monthLabel(ts: number): string {
   return `${MONTHS[d.getMonth()]} de ${d.getFullYear()}`;
 }
 
-export function DeliveriesList({ tasks, companyMap, categoryMap }: DeliveriesListProps) {
+export function DeliveriesList({
+  tasks,
+  companyMap,
+  categoryMap,
+}: DeliveriesListProps) {
   const monthGroups = useMemo(() => {
     const groups: { label: string; items: Task[] }[] = [];
     let currentLabel = '';

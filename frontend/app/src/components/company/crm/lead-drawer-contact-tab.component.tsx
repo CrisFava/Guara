@@ -1,3 +1,5 @@
+import type { CrmOrigin, CrmTag } from 'frontend-shared/models/lead.model';
+import type { UserProfile } from 'frontend-shared/models/user-profile.model';
 import { useState } from 'react';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { MdAdd } from 'react-icons/md';
@@ -7,8 +9,6 @@ import type { FormValues } from './lead-drawer.component';
 import { FormInput } from '@/components/ui/form-input.component';
 import { FormSelect } from '@/components/ui/form-select.component';
 import { PhoneInput } from '@/components/ui/phone-input.component';
-import type { CrmOrigin, CrmTag } from '@/models/lead.model';
-import type { UserProfile } from '@/models/user-profile.model';
 import {
   useSaveOriginMutation,
   useSaveTagMutation,
@@ -82,7 +82,11 @@ export function LeadContactTab({ companyId, origins, tags, teammates }: Props) {
           control={control}
           rules={{ required: 'Telefone obrigatório' }}
           render={({ field }) => (
-            <PhoneInput label="Telefone *" error={errors.phone?.message} {...field} />
+            <PhoneInput
+              label="Telefone *"
+              error={errors.phone?.message}
+              {...field}
+            />
           )}
         />
         <FormInput label="E-mail" type="email" {...register('email')} />
@@ -98,7 +102,11 @@ export function LeadContactTab({ companyId, origins, tags, teammates }: Props) {
             control={control}
             rules={{ required: 'Origem obrigatória' }}
             render={({ field }) => (
-              <FormSelect error={errors.originId?.message} className="flex-1" {...field}>
+              <FormSelect
+                error={errors.originId?.message}
+                className="flex-1"
+                {...field}
+              >
                 <option value="">Selecione...</option>
                 {origins.map((o) => (
                   <option key={o.originId} value={o.originId}>

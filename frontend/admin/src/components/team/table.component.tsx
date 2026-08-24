@@ -1,10 +1,10 @@
+import { formatAccessLevel } from 'frontend-shared/formatters/formatAccessLevel';
+import { formatPhone } from 'frontend-shared/formatters/formatPhone';
+import type { AdminProfile } from 'frontend-shared/models/admin.model';
 import { MdOutlinePeople } from 'react-icons/md';
 
 import { Badge } from '@/components/ui/badge.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { formatAccessLevel } from '@/formatters/formatAccessLevel';
-import { formatPhone } from '@/formatters/formatPhone';
-import type { AdminProfile } from '@/models/admin.model';
 
 interface AdminsTableProps {
   admins: AdminProfile[];
@@ -70,7 +70,9 @@ export function AdminsTable({ admins, isLoading, onEdit }: AdminsTableProps) {
                 </span>
               </td>
               <td className="px-4 py-3">
-                <Badge variant={admin.accessLevel === 'owner' ? 'purple' : 'orange'}>
+                <Badge
+                  variant={admin.accessLevel === 'owner' ? 'purple' : 'orange'}
+                >
                   {formatAccessLevel(admin.accessLevel)}
                 </Badge>
               </td>

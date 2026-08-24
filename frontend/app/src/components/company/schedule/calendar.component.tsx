@@ -1,3 +1,10 @@
+import {
+  formatDateShort,
+  formatTime,
+} from 'frontend-shared/formatters/formatDate';
+import type { AdminTasksBoardColumn } from 'frontend-shared/models/admin-tasks-board.model';
+import type { CompanyInternalTask } from 'frontend-shared/models/company-internal-task.model';
+import type { Task, TaskCategory } from 'frontend-shared/models/task.model';
 import { useState } from 'react';
 import {
   MdChevronLeft,
@@ -14,10 +21,6 @@ import {
 import { CompanyInternalTaskModal } from './company-internal-task-modal.component';
 import { ClientTaskModal } from './task-modal.component';
 
-import { formatDateShort, formatTime } from '@/formatters/formatDate';
-import type { AdminTasksBoardColumn } from '@/models/admin-tasks-board.model';
-import type { CompanyInternalTask } from '@/models/company-internal-task.model';
-import type { Task, TaskCategory } from '@/models/task.model';
 
 const FALLBACK_COLUMN_COLOR = '#94a3b8';
 const PERSONAL_COLOR = '#8b5cf6';
@@ -203,16 +206,18 @@ function DayModal({
                           <div className="flex items-center gap-2 text-[10px] text-text-muted">
                             {item.kind === 'agency' && (
                               <span className="rounded-md bg-card px-1.5 py-0.5 font-semibold">
-                                {categories.find((c) => c.categoryId === item.task.categoryId)
-                                  ?.name ?? 'Sem categoria'}
+                                {categories.find(
+                                  (c) => c.categoryId === item.task.categoryId,
+                                )?.name ?? 'Sem categoria'}
                               </span>
                             )}
-                            {item.kind === 'agency' && item.task.createdByName && (
-                              <span className="flex items-center gap-1 truncate">
-                                <MdOutlinePerson size={11} />
-                                {item.task.createdByName}
-                              </span>
-                            )}
+                            {item.kind === 'agency' &&
+                              item.task.createdByName && (
+                                <span className="flex items-center gap-1 truncate">
+                                  <MdOutlinePerson size={11} />
+                                  {item.task.createdByName}
+                                </span>
+                              )}
                           </div>
                           <span className="flex shrink-0 items-center gap-2 text-[10px] text-text-muted/70">
                             <span className="flex items-center gap-1">
@@ -248,7 +253,9 @@ function TaskKindChooser({ onChoose, onClose }: KindChooserProps) {
     <div
       className="modal-overlay bg-black/50"
       onClick={(e) => {
-        if (e.target === e.currentTarget) {onClose();}
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
       }}
     >
       <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-2xl">
@@ -574,31 +581,29 @@ export function CompanyScheduleCalendar({
         />
       )}
 
-      {subModal === 'view-agency' &&
-        viewingItem?.kind === 'agency' && (
-          <ClientTaskModal
-            companyId={companyId}
-            task={viewingItem.task}
-            columns={columns}
-            onClose={closeSubModal}
-            onCreated={onTaskCreated}
-            onApproved={(task) => {
-              onTaskUpdated(task);
-              closeSubModal();
-            }}
-          />
-        )}
+      {subModal === 'view-agency' && viewingItem?.kind === 'agency' && (
+        <ClientTaskModal
+          companyId={companyId}
+          task={viewingItem.task}
+          columns={columns}
+          onClose={closeSubModal}
+          onCreated={onTaskCreated}
+          onApproved={(task) => {
+            onTaskUpdated(task);
+            closeSubModal();
+          }}
+        />
+      )}
 
-      {subModal === 'view-personal' &&
-        viewingItem?.kind === 'personal' && (
-          <CompanyInternalTaskModal
-            companyId={companyId}
-            internalTask={viewingItem.task}
-            onClose={closeSubModal}
-            onSaved={closeSubModal}
-            onDeleted={closeSubModal}
-          />
-        )}
+      {subModal === 'view-personal' && viewingItem?.kind === 'personal' && (
+        <CompanyInternalTaskModal
+          companyId={companyId}
+          internalTask={viewingItem.task}
+          onClose={closeSubModal}
+          onSaved={closeSubModal}
+          onDeleted={closeSubModal}
+        />
+      )}
     </div>
   );
 }

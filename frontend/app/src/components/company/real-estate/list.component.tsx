@@ -1,14 +1,14 @@
 import { Link } from '@tanstack/react-router';
-import { MdOutlineApartment, MdOutlineLocationOn } from 'react-icons/md';
-
-import { Badge } from '@/components/ui/badge.component';
-import { formatCurrency } from '@/formatters/formatCurrency';
+import { formatCurrency } from 'frontend-shared/formatters/formatCurrency';
 import {
   PROPERTY_TYPE_LABELS,
   REAL_ESTATE_STATUS_LABELS,
   type RealEstate,
   type RealEstateStatus,
-} from '@/models/real-estate.model';
+} from 'frontend-shared/models/real-estate.model';
+import { MdOutlineApartment, MdOutlineLocationOn } from 'react-icons/md';
+
+import { Badge } from '@/components/ui/badge.component';
 
 const STATUS_BADGE_VARIANT: Record<
   RealEstateStatus,

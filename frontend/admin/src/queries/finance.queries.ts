@@ -59,8 +59,13 @@ export function useMarkTransactionPaidMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ transactionId, paidDate }: { transactionId: string; paidDate?: number }) =>
-      FinanceService.markTransactionPaid(transactionId, paidDate),
+    mutationFn: ({
+      transactionId,
+      paidDate,
+    }: {
+      transactionId: string;
+      paidDate?: number;
+    }) => FinanceService.markTransactionPaid(transactionId, paidDate),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financeKeys.transactions });
     },

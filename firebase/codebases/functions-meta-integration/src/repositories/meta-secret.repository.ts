@@ -11,6 +11,7 @@ function projectPath(): string {
 }
 
 export interface FacebookTokens {
+  /** Business Integration System User Access Token — não expira por padrão. */
   userToken: string;
   /** pageId -> access_token da página (obtido via listPages, de longa duração). */
   pageTokens: Record<string, string>;
@@ -19,11 +20,11 @@ export interface FacebookTokens {
 /**
  * Guarda os tokens de acesso do Facebook de cada empresa no Secret Manager —
  * um secret por empresa (`facebook-ads-token-{companyId}`), nunca no
- * Firestore. O payload é o JSON de `FacebookTokens` (token de usuário +
- * token de cada página conectada, este último usado pra inscrever a página
- * no webhook de leads e pra ler os leads recebidos). `secretRef` (salvo em
- * `FacebookAdsIntegrationDocument`) é o nome completo do secret
- * (`projects/.../secrets/...`).
+ * Firestore. O payload é o JSON de `FacebookTokens` (token de sistema do
+ * Business Manager + token de cada página conectada, este último usado pra
+ * inscrever a página no webhook de leads e pra ler os leads recebidos).
+ * `secretRef` (salvo em `FacebookAdsIntegrationDocument`) é o nome completo
+ * do secret (`projects/.../secrets/...`).
  */
 export class MetaSecretRepository {
   private static secretId(companyId: string): string {

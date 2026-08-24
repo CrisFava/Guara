@@ -4,10 +4,13 @@ import { useState } from 'react';
 
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
 import { ReviewsTable } from '@/components/reviews/reviews-table.component';
-import { Tabs } from '@/components/ui/tabs.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
+import { Tabs } from '@/components/ui/tabs.component';
 import type { Review } from '@/models/review.model';
-import { reviewsQueryOptions, useDeleteReviewMutation } from '@/queries/review.queries';
+import {
+  reviewsQueryOptions,
+  useDeleteReviewMutation,
+} from '@/queries/review.queries';
 import type { RouteAccessLevel } from '@/types/route-access.type';
 import { checkRouteAccess } from '@/utils/checkRouteAccess.util';
 

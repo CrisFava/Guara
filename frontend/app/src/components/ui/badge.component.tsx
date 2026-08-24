@@ -1,4 +1,10 @@
-type BadgeVariant = 'default' | 'orange' | 'success' | 'danger' | 'purple' | 'teal';
+type BadgeVariant =
+  | 'default'
+  | 'orange'
+  | 'success'
+  | 'danger'
+  | 'purple'
+  | 'teal';
 
 type BadgeProps = {
   children: React.ReactNode;
@@ -15,7 +21,11 @@ const variantClasses: Record<BadgeVariant, string> = {
   teal: 'bg-teal/10 text-teal',
 };
 
-export function Badge({ children, variant = 'default', className = '' }: BadgeProps) {
+export function Badge({
+  children,
+  variant = 'default',
+  className = '',
+}: BadgeProps) {
   return (
     <span
       className={[

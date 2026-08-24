@@ -64,7 +64,10 @@ function CompanyContents() {
                     </div>
                   )}
                 </div>
-                <MdChevronRight size={18} className="shrink-0 text-text-muted" />
+                <MdChevronRight
+                  size={18}
+                  className="shrink-0 text-text-muted"
+                />
               </Link>
             );
           })}

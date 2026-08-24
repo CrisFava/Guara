@@ -1,5 +1,8 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { COLUMN_COLOR_PRESETS } from 'frontend-shared/models/admin-tasks-board.model';
+import type { Task } from 'frontend-shared/models/task.model';
 import { useState, useMemo, useRef } from 'react';
 import { MdAdd, MdDeleteOutline, MdCheck } from 'react-icons/md';
 import { toast } from 'react-toastify';
@@ -11,18 +14,15 @@ import { Spinner } from '@/components/ui/spinner.component';
 import { AdminCalendarView } from '@/components/workspace/schedule/admin-calendar-view.component';
 import { TaskCard } from '@/components/workspace/schedule/task-card.component';
 import { TaskModal } from '@/components/workspace/schedule/task-modal.component';
-import { useAuth } from '@/contexts/auth.context';
 import { useWorkspaceFilter } from '@/hooks/use-workspace-filter.hook';
-import { COLUMN_COLOR_PRESETS } from '@/models/admin-tasks-board.model';
-import type { Task } from '@/models/task.model';
-import { adminsQueryOptions } from '@/queries/admin.queries';
-import { companiesQueryOptions } from '@/queries/company.queries';
 import {
   adminTasksBoardColumnsQueryOptions,
   useAddAdminTasksBoardColumnMutation,
   useRemoveAdminTasksBoardColumnMutation,
   useReorderAdminTasksBoardColumnsMutation,
 } from '@/queries/admin-tasks-board.queries';
+import { adminsQueryOptions } from '@/queries/admin.queries';
+import { companiesQueryOptions } from '@/queries/company.queries';
 import { taskCategoriesQueryOptions } from '@/queries/task-category.queries';
 import {
   taskKeys,
@@ -42,9 +42,7 @@ export const Route = createFileRoute('/_private/workspace/schedule')({
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(tasksQueryOptions()),
-      context.queryClient.ensureQueryData(
-        adminTasksBoardColumnsQueryOptions(),
-      ),
+      context.queryClient.ensureQueryData(adminTasksBoardColumnsQueryOptions()),
       context.queryClient.ensureQueryData(companiesQueryOptions()),
       context.queryClient.ensureQueryData(adminsQueryOptions()),
       context.queryClient.ensureQueryData({
@@ -146,7 +144,13 @@ function WorkspaceSchedule() {
       }
       return true;
     });
-  }, [tasks, selectedCompanyIds, filterAdmin, filterCategoryId, filterSubcategoryId]);
+  }, [
+    tasks,
+    selectedCompanyIds,
+    filterAdmin,
+    filterCategoryId,
+    filterSubcategoryId,
+  ]);
 
   const displayedColumns =
     visibleColumnIds === null
@@ -306,10 +310,14 @@ function WorkspaceSchedule() {
               </div>
 
               {/* Filter: subcategoria */}
-              {(categoryMap[filterCategoryId]?.subcategories.length ?? 0) > 0 && (
+              {(categoryMap[filterCategoryId]?.subcategories.length ?? 0) >
+                0 && (
                 <div className="flex flex-col gap-1">
                   <span className="form-label">Subcategoria</span>
-                  <FormSelect value={filterSubcategoryId} onChange={setFilterSubcategoryId}>
+                  <FormSelect
+                    value={filterSubcategoryId}
+                    onChange={setFilterSubcategoryId}
+                  >
                     <option value="">Todas</option>
                     {categoryMap[filterCategoryId]?.subcategories.map((s) => (
                       <option key={s.subcategoryId} value={s.subcategoryId}>
@@ -324,7 +332,10 @@ function WorkspaceSchedule() {
               <div className="w-48">
                 <MultiSelect
                   label="Colunas visíveis"
-                  options={columns.map((c) => ({ value: c.columnId, label: c.name }))}
+                  options={columns.map((c) => ({
+                    value: c.columnId,
+                    label: c.name,
+                  }))}
                   selected={visibleColumnIds ?? columns.map((c) => c.columnId)}
                   onChange={setVisibleColumnIds}
                 />

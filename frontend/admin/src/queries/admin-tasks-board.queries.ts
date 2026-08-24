@@ -3,12 +3,12 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import { toast } from 'react-toastify';
-
 import type {
   AdminTasksBoardColumn,
   SaveAdminTasksBoardColumnDTO,
-} from '@/models/admin-tasks-board.model';
+} from 'frontend-shared/models/admin-tasks-board.model';
+import { toast } from 'react-toastify';
+
 import AdminTasksBoardService from '@/services/admin-tasks-board.service';
 
 export const adminTasksBoardKeys = {
@@ -118,10 +118,7 @@ export function useReorderAdminTasksBoardColumnsMutation() {
     },
     onError: (_err, _vars, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(
-          adminTasksBoardKeys.lists(),
-          context.previous,
-        );
+        queryClient.setQueryData(adminTasksBoardKeys.lists(), context.previous);
       }
     },
     onSettled: () => {

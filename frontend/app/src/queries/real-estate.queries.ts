@@ -3,11 +3,11 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-
 import type {
   RealEstateStatus,
   SaveRealEstateDTO,
-} from '@/models/real-estate.model';
+} from 'frontend-shared/models/real-estate.model';
+
 import RealEstateService from '@/services/real-estate.service';
 import type { ImportRealEstateRow } from '@/utils/real-estate-spreadsheet';
 
@@ -82,11 +82,7 @@ export function useUpdateRealEstateStatusMutation(companyId: string) {
       realEstateId: string;
       status: RealEstateStatus;
     }) =>
-      RealEstateService.updateRealEstateStatus(
-        companyId,
-        realEstateId,
-        status,
-      ),
+      RealEstateService.updateRealEstateStatus(companyId, realEstateId, status),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: realEstateKeys.list(companyId),

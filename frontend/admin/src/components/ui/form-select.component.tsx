@@ -90,7 +90,9 @@ export function FormSelect({
 
   useEffect(() => {
     if (open && highlightedIndex >= 0) {
-      optionRefs.current[highlightedIndex]?.scrollIntoView({ block: 'nearest' });
+      optionRefs.current[highlightedIndex]?.scrollIntoView({
+        block: 'nearest',
+      });
     }
   }, [open, highlightedIndex]);
 
@@ -105,17 +107,23 @@ export function FormSelect({
     setHighlightedIndex(-1);
   };
 
-  const handleTypeahead = (e: React.KeyboardEvent<HTMLButtonElement>): boolean => {
+  const handleTypeahead = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+  ): boolean => {
     if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) {
       return false;
     }
     const now = Date.now();
     const buffer =
-      now - typeaheadRef.current.lastTime > 600 ? '' : typeaheadRef.current.buffer;
+      now - typeaheadRef.current.lastTime > 600
+        ? ''
+        : typeaheadRef.current.buffer;
     const nextBuffer = buffer + e.key;
     typeaheadRef.current = { buffer: nextBuffer, lastTime: now };
     const query = normalizeForTypeahead(nextBuffer);
-    const idx = options.findIndex((o) => normalizeForTypeahead(o.label).startsWith(query));
+    const idx = options.findIndex((o) =>
+      normalizeForTypeahead(o.label).startsWith(query),
+    );
     if (idx < 0) {
       return false;
     }

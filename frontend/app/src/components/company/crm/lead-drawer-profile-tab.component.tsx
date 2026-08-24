@@ -1,3 +1,8 @@
+import { formatCurrency } from 'frontend-shared/formatters/formatCurrency';
+import {
+  LEAD_PREFERENCE_GROUPS,
+  LEAD_PREFERENCE_LABELS,
+} from 'frontend-shared/models/lead.model';
 import {
   Controller,
   useFieldArray,
@@ -9,11 +14,6 @@ import { MdAdd, MdDelete } from 'react-icons/md';
 import { MAX_PRICE, type FormValues } from './lead-drawer.component';
 
 import { FormInput } from '@/components/ui/form-input.component';
-import { formatCurrency } from '@/formatters/formatCurrency';
-import {
-  LEAD_PREFERENCE_GROUPS,
-  LEAD_PREFERENCE_LABELS,
-} from '@/models/lead.model';
 
 export function LeadProfileTab() {
   const {

@@ -1,8 +1,9 @@
+import { formatDateLong } from 'frontend-shared/formatters/formatDate';
+import type { WorkspaceAuditLogModel } from 'frontend-shared/models/audit.model';
 import { useMemo, useState } from 'react';
 import { MdOutlineHistory } from 'react-icons/md';
 
-import { formatDateLong } from '@/formatters/formatDate';
-import type { WorkspaceAuditLogModel } from '@/models/audit.model';
+
 import { AUDIT_ACTION_META } from '@/utils/audit-action-meta.util';
 import { companyColor, companyInitials } from '@/utils/company-color.util';
 

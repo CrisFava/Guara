@@ -13,25 +13,8 @@ __unconfig*
 .vscode/
 .vercel
 
-# Gerado por ../shared/sync.js — fonte real vive em frontend/shared/
+# Gerado por ../shared/vendor-shared.js — fonte real vive em
+# frontend/shared/. vendor/ é o pacote frontend-shared vendorado
+# (build compilado, .js+.d.ts); api/ é copiado como está.
 api/
-src/server/
-src/models/
-src/formatters/
-src/types/access-level.type.ts
-src/types/custom-claims.type.ts
-src/types/navbar-item.type.ts
-src/types/permissions.type.ts
-src/types/dtos/user.dto.ts
-src/utils/firebase.util.ts
-src/utils/firstTabWithError.util.ts
-src/utils/loadFieldErrors.util.ts
-src/utils/queryClient.util.ts
-src/utils/mapFirebaseError.util.ts
-src/utils/date.util.ts
-src/providers/theme.provider.tsx
-src/providers/fcm-notifications.provider.tsx
-src/providers/notifications.provider.tsx
-src/contexts/theme.context.tsx
-src/contexts/auth.context.tsx
-src/contexts/notifications.context.tsx
+vendor/

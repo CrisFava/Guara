@@ -1,4 +1,8 @@
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { getSessionUser } from 'frontend-shared/server/session';
+import type { CompleteAccountDTO } from 'frontend-shared/types/dtos/user.dto';
+import { loadFielErrors } from 'frontend-shared/utils/loadFieldErrors.util';
 import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 
@@ -6,11 +10,8 @@ import { AuthLayout } from '@/components/auth/auth-layout.component';
 import { FormInput } from '@/components/ui/form-input.component';
 import { PhoneInput } from '@/components/ui/phone-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { useAuth } from '@/contexts/auth.context';
 import { useCompleteAccountMutation } from '@/queries/user.queries';
-import { getSessionUser } from '@/server/session';
-import type { CompleteAccountDTO } from '@/types/dtos/user.dto';
-import { loadFielErrors } from '@/utils/loadFieldErrors.util';
+
 
 function getRedirectPath(accessLevel?: string): string {
   if (accessLevel === 'user') {
@@ -86,7 +87,11 @@ function SignUpPage() {
           name="phone"
           control={control}
           render={({ field }) => (
-            <PhoneInput label="Celular" error={errors.phone?.message} {...field} />
+            <PhoneInput
+              label="Celular"
+              error={errors.phone?.message}
+              {...field}
+            />
           )}
         />
 

@@ -1,11 +1,13 @@
 import { httpsCallable } from 'firebase/functions';
+import type {
+  AdminProfile,
+  AdminAccessLevel,
+} from 'frontend-shared/models/admin.model';
+import type { UpdateAccountDTO } from 'frontend-shared/types/dtos/user.dto';
+import type { AdminPermission } from 'frontend-shared/types/permissions.type';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
-
-import type { AdminProfile, AdminAccessLevel } from '@/models/admin.model';
 import UserService from '@/services/user.service';
-import type { UpdateAccountDTO } from '@/types/dtos/user.dto';
-import type { AdminPermission } from '@/types/permissions.type';
-import { functions } from '@/utils/firebase.util';
 
 export type UpdateAdminDTO = UpdateAccountDTO;
 

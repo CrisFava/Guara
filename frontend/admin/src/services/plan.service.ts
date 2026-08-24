@@ -1,7 +1,7 @@
 import { httpsCallable } from 'firebase/functions';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 import type { Plan, SavePlanDTO } from '@/models/plan.model';
-import { functions } from '@/utils/firebase.util';
 
 export default class PlanService {
   private static listPlansCallable = httpsCallable<void, Plan[]>(
@@ -14,10 +14,10 @@ export default class PlanService {
     'savePlanHandler',
   );
 
-  private static deletePlanCallable = httpsCallable<
-    { planId: string },
-    void
-  >(functions, 'deletePlanHandler');
+  private static deletePlanCallable = httpsCallable<{ planId: string }, void>(
+    functions,
+    'deletePlanHandler',
+  );
 
   static async listPlans(): Promise<Plan[]> {
     const r = await this.listPlansCallable();

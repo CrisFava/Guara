@@ -1,5 +1,4 @@
 import { httpsCallable } from 'firebase/functions';
-
 import type {
   CrmColumn,
   CrmFunnel,
@@ -8,9 +7,9 @@ import type {
   DealStatus,
   Lead,
   SaveLeadDTO,
-} from '@/models/lead.model';
-import type { UserProfile } from '@/models/user-profile.model';
-import { functions } from '@/utils/firebase.util';
+} from 'frontend-shared/models/lead.model';
+import type { UserProfile } from 'frontend-shared/models/user-profile.model';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 export default class CompanyCrmService {
   // Leads
@@ -120,15 +119,15 @@ export default class CompanyCrmService {
     return r.data;
   }
 
-  static async saveOrigin(
-    companyId: string,
-    name: string,
-  ): Promise<CrmOrigin> {
+  static async saveOrigin(companyId: string, name: string): Promise<CrmOrigin> {
     const r = await this.saveOriginCallable({ companyId, name });
     return r.data;
   }
 
-  static async deleteOrigin(companyId: string, originId: string): Promise<void> {
+  static async deleteOrigin(
+    companyId: string,
+    originId: string,
+  ): Promise<void> {
     await this.deleteOriginCallable({ companyId, originId });
   }
 

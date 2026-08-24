@@ -1,8 +1,8 @@
+import { DEAL_STATUS_LABELS } from 'frontend-shared/models/lead.model';
+import type { DealStatus } from 'frontend-shared/models/lead.model';
 import { MdOutlineInfo } from 'react-icons/md';
 
 import { Spinner } from '@/components/ui/spinner.component';
-import { DEAL_STATUS_LABELS } from '@/models/lead.model';
-import type { DealStatus } from '@/models/lead.model';
 
 interface LeadDealStatusModalProps {
   leadName: string;

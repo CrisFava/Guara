@@ -1,4 +1,5 @@
 import { httpsCallable } from 'firebase/functions';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 import type {
   AsaasSettings,
@@ -11,7 +12,6 @@ import type {
   SaveTransactionDTO,
   Transaction,
 } from '@/models/finance.model';
-import { functions } from '@/utils/firebase.util';
 
 function withDerivedStatus(transaction: Transaction): Transaction {
   if (transaction.status === 'previsto' && transaction.dueDate < Date.now()) {
@@ -21,10 +21,10 @@ function withDerivedStatus(transaction: Transaction): Transaction {
 }
 
 export default class FinanceService {
-  private static listTransactionsCallable = httpsCallable<
-    void,
-    Transaction[]
-  >(functions, 'listTransactionsHandler');
+  private static listTransactionsCallable = httpsCallable<void, Transaction[]>(
+    functions,
+    'listTransactionsHandler',
+  );
 
   private static saveTransactionCallable = httpsCallable<
     SaveTransactionDTO,
@@ -76,10 +76,10 @@ export default class FinanceService {
     void
   >(functions, 'deleteAccountHandler');
 
-  private static getAsaasSettingsCallable = httpsCallable<
-    void,
-    AsaasSettings
-  >(functions, 'getAsaasSettingsHandler');
+  private static getAsaasSettingsCallable = httpsCallable<void, AsaasSettings>(
+    functions,
+    'getAsaasSettingsHandler',
+  );
 
   private static saveAsaasSettingsCallable = httpsCallable<
     SaveAsaasSettingsDTO,
@@ -109,11 +109,16 @@ export default class FinanceService {
     transactionId: string,
     paidDate: number = Date.now(),
   ): Promise<Transaction> {
-    const r = await this.markTransactionPaidCallable({ transactionId, paidDate });
+    const r = await this.markTransactionPaidCallable({
+      transactionId,
+      paidDate,
+    });
     return withDerivedStatus(r.data);
   }
 
-  static async unmarkTransactionPaid(transactionId: string): Promise<Transaction> {
+  static async unmarkTransactionPaid(
+    transactionId: string,
+  ): Promise<Transaction> {
     const r = await this.unmarkTransactionPaidCallable({ transactionId });
     return withDerivedStatus(r.data);
   }
@@ -143,7 +148,9 @@ export default class FinanceService {
     return r.data;
   }
 
-  static async saveAccount(dto: SaveFinanceAccountDTO): Promise<FinanceAccount> {
+  static async saveAccount(
+    dto: SaveFinanceAccountDTO,
+  ): Promise<FinanceAccount> {
     const r = await this.saveAccountCallable(dto);
     return r.data;
   }

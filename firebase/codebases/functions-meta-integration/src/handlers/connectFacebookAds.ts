@@ -3,21 +3,34 @@ import { HttpsError } from "firebase-functions/https";
 import { z } from "zod";
 
 import { onCallHandler, requireCompanyAccess } from "functions-shared";
+import type { FacebookAdAccountIntegration } from "functions-shared";
 import { FacebookGraphService } from "../services/facebook-graph.service";
+import { FacebookAdsSyncService } from "../services/facebook-ads-sync.service";
 import { MetaSecretRepository } from "../repositories/meta-secret.repository";
 import { FacebookAdsIntegrationRepository } from "../repositories/facebook-ads-integration.repository";
 import type { FacebookAdsIntegrationDTO } from "../types/facebook-ads-integration.dto";
 
+/** Backfill inicial ao conectar/selecionar conta de anúncios — o sync periódico só refaz uma janela de 30 dias. */
+const INITIAL_BACKFILL_WINDOW_DAYS = 90;
+
 const schema = z.object({
   companyId: z.string().min(1),
-  accessToken: z.string().min(1),
+  code: z.string().min(1),
 });
 
 /**
- * Recebe o short-lived user access token que o FB.login() (JS SDK) devolveu
- * no frontend, troca por um token de longa duração, lê perfil + páginas do
- * Facebook, guarda o token no Secret Manager e salva o documento de
- * integração da empresa.
+ * Recebe o authorization `code` que o FB.login() devolveu no frontend
+ * (Facebook Login for Business, `config_id` + `response_type: "code"`,
+ * configuration de Business Integration System User), troca por um token de
+ * sistema (não expira por padrão — diferente do token de usuário de curta
+ * duração do fluxo antigo), lê o Business + páginas + contas de anúncio que
+ * foram concedidas no seletor nativo da Meta, guarda o token no Secret
+ * Manager e salva o documento de integração da empresa. Páginas não têm
+ * seleção própria — vêm prontas do popup do Facebook. Contas de anúncio já
+ * vêm prontas também, mas com mais de uma o dashboard de marketing pede pra
+ * empresa escolher qual alimenta os dados (ver selectFacebookAdAccount);
+ * com exatamente uma, ela já sai auto-selecionada e o backfill inicial roda
+ * aqui mesmo.
  * Auth: requireCompanyAccess(req, data.companyId, "às integrações da empresa").
  */
 export const connectFacebookAdsHandler = onCallHandler(async (req) => {
@@ -35,16 +48,16 @@ export const connectFacebookAdsHandler = onCallHandler(async (req) => {
     "às integrações da empresa",
   );
 
-  let longLivedToken: string;
-  let profile: { id: string; name: string };
+  let systemUserToken: string;
+  let business: { businessId: string; businessName: string };
   let pages: { id: string; name: string; access_token: string }[];
   try {
-    longLivedToken = await FacebookGraphService.exchangeForLongLivedToken(
-      data.accessToken,
+    systemUserToken = await FacebookGraphService.exchangeCodeForSystemUserToken(
+      data.code,
     );
-    [profile, pages] = await Promise.all([
-      FacebookGraphService.getProfile(longLivedToken),
-      FacebookGraphService.listPages(longLivedToken),
+    [business, pages] = await Promise.all([
+      FacebookGraphService.getBusinessInfo(systemUserToken),
+      FacebookGraphService.listPages(systemUserToken),
     ]);
   } catch (err) {
     logger.error("connectFacebookAds: falha na Graph API", err, { companyId });
@@ -52,6 +65,20 @@ export const connectFacebookAdsHandler = onCallHandler(async (req) => {
       "failed-precondition",
       "Não foi possível conectar com o Facebook. Tente novamente.",
     );
+  }
+
+  // Requer o escopo ads_read, que pode não ter sido concedido (ex: usuário
+  // logando de novo antes de o app pedir o escopo, ou negou na hora). Isolado
+  // do Promise.all acima pra nunca derrubar a conexão base de Páginas/Leads.
+  let rawAdAccounts: Awaited<ReturnType<typeof FacebookGraphService.listAdAccounts>> = [];
+  let adAccountsFetchFailed = false;
+  try {
+    rawAdAccounts = await FacebookGraphService.listAdAccounts(systemUserToken);
+  } catch (err) {
+    adAccountsFetchFailed = true;
+    logger.warn("connectFacebookAds: não foi possível listar contas de anúncios", err, {
+      companyId,
+    });
   }
 
   // Inscreve cada página no webhook de leadgen com o token DELA. Best-effort:
@@ -79,24 +106,43 @@ export const connectFacebookAdsHandler = onCallHandler(async (req) => {
     }),
   );
 
+  const adAccounts: FacebookAdAccountIntegration[] = rawAdAccounts.map((a) => ({
+    adAccountId: a.id,
+    name: a.name,
+    currency: a.currency,
+    balance: Number(a.balance) / 100,
+    accountStatus: a.account_status,
+  }));
+  const selectedAdAccountId =
+    adAccounts.length === 1 ? adAccounts[0].adAccountId : null;
+
   const secretRef = await MetaSecretRepository.saveTokens(companyId, {
-    userToken: longLivedToken,
+    userToken: systemUserToken,
     pageTokens,
   });
 
   logger.info("connectFacebookAds", {
     companyId,
-    fbUserId: profile.id,
+    fbUserId: business.businessId,
     pages: pages.length,
+    adAccounts: adAccounts.length,
+    adAccountsFetchFailed,
   });
 
   const result: FacebookAdsIntegrationDTO =
     await FacebookAdsIntegrationRepository.save(companyId, uid, {
-      fbUserId: profile.id,
-      fbUserName: profile.name,
+      fbUserId: business.businessId,
+      fbUserName: business.businessName,
       secretRef,
       pages: pagesWithSubscription,
+      adAccounts,
+      selectedAdAccountId,
+      adAccountsFetchFailed,
     });
+
+  if (selectedAdAccountId) {
+    await FacebookAdsSyncService.syncCompany(companyId, INITIAL_BACKFILL_WINDOW_DAYS);
+  }
 
   return result;
 });

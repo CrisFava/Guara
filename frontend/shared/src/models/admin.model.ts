@@ -1,5 +1,5 @@
-import type { UserProfile } from '@/models/user-profile.model';
-import type { AdminPermission } from '@/types/permissions.type';
+import type { UserProfile } from './user-profile.model';
+import type { AdminPermission } from '../types/permissions.type';
 
 export type AdminAccessLevel = 'admin' | 'owner';
 

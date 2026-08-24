@@ -49,13 +49,11 @@ function PlansPage() {
             Planos
           </h1>
           <p className="mt-2 text-[13px] text-text-sub sm:text-[14px]">
-            Nome, cobrança, valor, funcionalidades e limite de tarefas de cada plano.
+            Nome, cobrança, valor, funcionalidades e limite de tarefas de cada
+            plano.
           </p>
         </div>
-        <button
-          onClick={openNew}
-          className="btn-primary shrink-0 px-4 py-2.5"
-        >
+        <button onClick={openNew} className="btn-primary shrink-0 px-4 py-2.5">
           <MdAdd size={18} />
           Novo plano
         </button>

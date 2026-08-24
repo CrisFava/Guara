@@ -1,12 +1,12 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
 import { useMemo, useState } from 'react';
 
 import { AttentionWidget } from '@/components/dashboard/attention-widget.component';
 import { ModuleCard } from '@/components/dashboard/module-card.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
 import { ADMIN_MODULES } from '@/constants/admin-modules.const';
-import { useAuth } from '@/contexts/auth.context';
 import { companiesQueryOptions } from '@/queries/company.queries';
 import { tasksQueryOptions } from '@/queries/task.queries';
 import type { AdminModule } from '@/types/admin-module.type';

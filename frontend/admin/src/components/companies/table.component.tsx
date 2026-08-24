@@ -1,11 +1,11 @@
 import { useNavigate } from '@tanstack/react-router';
+import { formatCNPJ } from 'frontend-shared/formatters/formatCnpj';
+import { formatPhone } from 'frontend-shared/formatters/formatPhone';
+import type { Company } from 'frontend-shared/models/company.model';
 import { MdOutlineBusiness } from 'react-icons/md';
 
 import { Badge } from '@/components/ui/badge.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { formatPhone } from '@/formatters/formatPhone';
-import type { Company } from '@/models/company.model';
-import { formatCNPJ } from '@/formatters/formatCnpj';
 
 interface CompaniesTableProps {
   companies: Company[];

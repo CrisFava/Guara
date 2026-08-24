@@ -394,13 +394,43 @@ Subcoleção: `companies/{companyId}/integration_settings` — um documento fixo
 | Nome | Tipo | Obrigatório? | Especificações |
 | ---- | ---- | ------------ | --------------- |
 | connected | verdadeiro/falso | Automático | Se a empresa concluiu o OAuth com o Facebook. |
-| fbUserId / fbUserName | String | Automático | Conta do Facebook que autorizou a integração. |
-| secretRef | String | Automático | Nome do segredo no Google Secret Manager onde ficam os tokens (de usuário e de cada página conectada). O token em si nunca é salvo no Firestore. |
-| pages | lista de objetos | Automático | Uma entrada por página do Facebook conectada: `pageId`, `pageName`, `subscribed` (se já está inscrita no webhook de leads da Meta), e `forms` — lista de formulários mapeados (`formId`, `formName`, `funnelId`, `originId`, `tagIds`, `active`). |
+| fbUserId / fbUserName | String | Automático | Id/nome do **Business Manager** que concedeu o acesso — não é mais uma conta pessoal do Facebook (a Configuration usa token type "Business Integration System User"). |
+| secretRef | String | Automático | Nome do segredo no Google Secret Manager onde ficam os tokens (o token de sistema do Business + o de cada página conectada). O token em si nunca é salvo no Firestore. |
+| pages | lista de objetos | Automático | Uma entrada por página do Facebook conectada: `pageId`, `pageName`, `subscribed` (se está inscrita no webhook de leads da Meta — liga/desliga por página via `updateFacebookPageSubscriptionHandler`, sem UI hoje), e `forms` — lista de formulários mapeados (`formId`, `formName`, `funnelId`, `originId`, `tagIds`, `active`). |
+| adAccounts | lista de objetos | Automático | Contas de anúncio (Marketing API) que o usuário concedeu no seletor nativo da Meta ao conectar: `adAccountId` (`act_XXXXX`), `name`, `currency`, `balance` (já convertido de centavos), `accountStatus` (código cru da Graph API). Preenchido direto por `connectFacebookAdsHandler` (chama `/me/adaccounts` junto com `/me/accounts`, isolado num try/catch — falta de escopo `ads_read` não derruba a conexão) — sem tela própria de edição, reconectar refaz a lista inteira. Ausente em documentos antigos — tratar como `[]`. |
+| selectedAdAccountId | String ou nulo | Automático | Qual conta de `adAccounts` alimenta o dashboard de Marketing. Auto-selecionada por `connectFacebookAdsHandler` quando há exatamente uma conta; com mais de uma, fica `null` até a empresa escolher em `/company/$companyId/marketing` (`selectFacebookAdAccountHandler`, `AdAccountPicker`). |
+| adAccountsFetchFailed | verdadeiro/falso | Automático | true = a última tentativa de listar contas de anúncio falhou (provavelmente falta o escopo `ads_read`) — distingue de "conectado, mas 0 contas de anúncio de fato". Gate pro estado `no_ads_permission` do dashboard de Marketing. |
 | connectedBy | String | Automático | uid de quem conectou. |
 | connectedAt / updatedAt | data | Automático | — |
 
-Conexão (OAuth via popup do Facebook JS SDK) implementada em `frontend/app/src/routes/_private/company/$companyId/ad-accounts.tsx`, chamando `connectFacebookAdsHandler`/`getFacebookAdsSettingsHandler` (codebase `functions-meta-integration`). Falta ainda: tela de seleção de páginas/mapeamento de formulários (`pages[].forms`), inscrição no webhook de leads e o endpoint que recebe o webhook em si.
+Conexão via **Facebook Login for Business** (popup do JS SDK usando `config_id`, não mais `scope`) implementada em `frontend/app/src/routes/_private/company/$companyId/integrations.tsx`, chamando `connectFacebookAdsHandler`/`getFacebookAdsSettingsHandler` (codebase `functions-meta-integration`). O `config_id` referencia uma Configuration criada manualmente em App Dashboard → Facebook Login for Business → Configurations, com **token type "Business Integration System User"** (recomendado pela Meta pra acesso contínuo a Páginas/contas de anúncio, ao contrário do token de usuário pessoal, que depende da sessão da pessoa continuar válida) — permissões: `pages_show_list`, `pages_read_engagement`, `leads_retrieval`, `business_management`, `ads_management`, `ads_read`; assets: Páginas + contas de anúncio. `VITE_FACEBOOK_LOGIN_CONFIG_ID` no `.env` do `frontend/app`.
+
+Esse token type muda a mecânica do login: o `FB.login()` precisa de `response_type: 'code'` + `override_default_response_type: true` (ver [`facebook-sdk.util.ts`](../../frontend/app/src/utils/facebook-sdk.util.ts)) — sem isso a Meta rejeita com "response_type deve ser um enum válido". O callback devolve um `code` (não um access token); o backend troca esse `code` por um Business Integration System User Access Token via `FacebookGraphService.exchangeCodeForSystemUserToken` (`GET /oauth/access_token` com `client_id`/`client_secret`/`code`, sem `grant_type`) — token que **não expira por padrão**, diferente do fluxo antigo de token de usuário de 60 dias. Como não há mais um usuário pessoal, `/me` só devolve `client_business_id`; `FacebookGraphService.getBusinessInfo` busca esse id e depois o nome do Business (`fbUserId`/`fbUserName` no documento).
+
+O usuário escolhe Páginas e contas de anúncio no seletor nativo dentro do próprio popup; o backend só lê de volta o que foi concedido (`/me/accounts` e `/me/adaccounts`, com o token de sistema) e salva. Contas de anúncio aparecem em `ad-accounts-table.component.tsx`, uma tabela somente-leitura abaixo do card de conexão (reconectar é o único jeito de atualizar a lista, e como o token não expira, reconectar volta a ser só pra adicionar novos assets, não por token vencido). Webhook de leads (`facebookLeadWebhookHandler`) já recebe e cria leads no CRM; `updateFacebookPageSubscriptionHandler` liga/desliga o webhook por página mas não tem entrada na UI. Falta ainda: tela de mapeamento de formulários (`pages[].forms`, hoje sempre vazio — leads caem no funil/origem padrão da empresa).
+
+### FacebookAdsInsightsSnapshot (cache do dashboard de Marketing)
+
+Subcoleção: `companies/{companyId}/integration_settings/facebookAdsInsights` — documento fixo, mesmo padrão do `FacebookAdsIntegration` acima. Nunca lido direto da Graph API pelas callables — só o backfill (`connectFacebookAdsHandler`/`selectFacebookAdAccountHandler`, 90 dias) e o sync periódico (`syncFacebookAdsInsights`, scheduler 2x/dia, 30 dias) escrevem aqui; `getMarketingDashboardHandler` só lê.
+
+| Nome | Tipo | Obrigatório? | Especificações |
+| ---- | ---- | ------------ | --------------- |
+| adAccountId | String | Automático | Conta de anúncio que gerou esse snapshot — espelha `selectedAdAccountId` no momento do sync. |
+| currency / balance / spendCap | String / número / número | Automático | Da Marketing API (`FacebookGraphService.getAdAccountSummary`), já convertidos de centavos. `balance`/`spendCap` podem vir `null`/ausentes. |
+| campaigns | lista de objetos | Automático | Dimensão (sem números de gasto/leads, que vêm sempre de `marketing_daily_insights` abaixo): `campaignId`, `campaignName`, `status`, `effectiveStatus`, `objective?`. Exclui campanhas `DELETED`/`ARCHIVED` direto na query da Graph API. |
+| lastSyncError / lastSyncErrorCode | String / lista de opções | Automático | Preenchidos só quando o último sync falhou (`token_invalid`, `permission_denied`, `rate_limited`, `unknown`) — nunca apagam `campaigns`/`balance` do último sync bem-sucedido. Limpos (`FieldValue.delete()`) no próximo sync que der certo. |
+| updatedAt | data | Automático | — |
+
+### FacebookAdsDailyInsight (série diária do dashboard de Marketing)
+
+Coleção: `companies/{companyId}/marketing_daily_insights/{date}` — id = `date_start` devolvido pela Graph API (`yyyy-mm-dd`, fuso da própria conta de anúncios). Retenção de 90 dias, podada a cada sync (`FacebookAdsInsightsRepository.pruneOldDailyInsights`); apagada inteira ao desconectar (`disconnectFacebookAdsHandler`), pra um reconnect futuro não herdar números de outra conta.
+
+| Nome | Tipo | Obrigatório? | Especificações |
+| ---- | ---- | ------------ | --------------- |
+| date | String | Automático | Igual ao id do documento — mantido no corpo pra facilitar query por range (`where('date', '>=', ...)`). |
+| campaigns | lista de objetos | Automático | Uma entrada por campanha com atividade nesse dia: `campaignId`, `spend` (convertido pra número), `leads` (soma de `actions` cujo `action_type` está na whitelist de `facebook-lead-actions.util.ts` — `lead`, `onsite_conversion.lead_grouped`, `offsite_conversion.fb_pixel_lead`; outros tipos só são logados, não contam). |
+
+Frontend em `/company/$companyId/marketing.tsx`: `MarketingDashboardDTO`/`MarketingDashboard` é um union discriminado por `status` (`not_connected` / `no_ads_permission` / `no_account_selected` / `ok`) pra nunca inferir o estado a partir de campos opcionais — espelhado entre `functions-meta-integration/src/types/marketing-dashboard.dto.ts` e `frontend/shared/src/models/marketing-insights.model.ts`. Cálculos de totais/tendência/pontos de atenção (`computeMarketingTotals`, `computeAttentionPoints`, etc.) rodam no cliente, em cima da série diária cacheada — `frontend/app/src/utils/marketing-insights.util.ts`.
 
 ### FacebookPageLink (vínculo de página do Facebook → empresa)
 

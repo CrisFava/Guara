@@ -4,7 +4,10 @@ interface AdminPageContainerProps {
   wide?: boolean;
 }
 
-export function AdminPageContainer({ children, wide }: AdminPageContainerProps) {
+export function AdminPageContainer({
+  children,
+  wide,
+}: AdminPageContainerProps) {
   return (
     <div
       className={`flex-1 overflow-y-auto py-8 sm:py-12 ${wide ? 'px-3 sm:px-4' : 'px-4 sm:px-6'}`}

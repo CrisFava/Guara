@@ -1,4 +1,4 @@
-import type { AdminPermissionMeta } from '@/types/permissions.type';
+import type { AdminPermissionMeta } from 'frontend-shared/types/permissions.type';
 
 export const ADMIN_PERMISSIONS_META: AdminPermissionMeta[] = [
   { key: 'manage-clients', label: 'Clientes', group: 'Operação' },

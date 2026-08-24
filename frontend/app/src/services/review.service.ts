@@ -1,7 +1,7 @@
 import { httpsCallable } from 'firebase/functions';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 import type { SubmitReviewDTO } from '@/models/review.model';
-import { functions } from '@/utils/firebase.util';
 
 export default class ReviewService {
   private static submitReviewCallable = httpsCallable<SubmitReviewDTO, void>(

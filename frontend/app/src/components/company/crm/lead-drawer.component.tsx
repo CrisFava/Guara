@@ -1,17 +1,3 @@
-import { useState } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
-import { MdClose, MdDeleteOutline } from 'react-icons/md';
-import { toast } from 'react-toastify';
-
-import { LeadDealStatusModal } from './lead-deal-status-modal.component';
-import { LeadBusinessTab } from './lead-drawer-business-tab.component';
-import { LeadContactTab } from './lead-drawer-contact-tab.component';
-import { LeadProfileTab } from './lead-drawer-profile-tab.component';
-import { LeadQualificationTab } from './lead-drawer-qualification-tab.component';
-
-import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
-import { Spinner } from '@/components/ui/spinner.component';
-import { Tabs, type Tab } from '@/components/ui/tabs.component';
 import {
   DEAL_STATUS_LABELS,
   DEAL_STATUSES,
@@ -26,8 +12,22 @@ import {
   type Purpose,
   type SaveLeadDTO,
   type Temperature,
-} from '@/models/lead.model';
-import type { UserProfile } from '@/models/user-profile.model';
+} from 'frontend-shared/models/lead.model';
+import type { UserProfile } from 'frontend-shared/models/user-profile.model';
+import { useState } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
+import { MdClose, MdDeleteOutline } from 'react-icons/md';
+import { toast } from 'react-toastify';
+
+import { LeadDealStatusModal } from './lead-deal-status-modal.component';
+import { LeadBusinessTab } from './lead-drawer-business-tab.component';
+import { LeadContactTab } from './lead-drawer-contact-tab.component';
+import { LeadProfileTab } from './lead-drawer-profile-tab.component';
+import { LeadQualificationTab } from './lead-drawer-qualification-tab.component';
+
+import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
+import { Spinner } from '@/components/ui/spinner.component';
+import { Tabs, type Tab } from '@/components/ui/tabs.component';
 import {
   useDeleteLeadMutation,
   useSaveLeadMutation,
@@ -155,8 +155,9 @@ export function LeadDrawer({
   const [dealStatus, setDealStatus] = useState<DealStatus>(
     lead?.dealStatus ?? 'aberto',
   );
-  const [pendingDealStatus, setPendingDealStatus] =
-    useState<DealStatus | null>(null);
+  const [pendingDealStatus, setPendingDealStatus] = useState<DealStatus | null>(
+    null,
+  );
 
   const saveLead = useSaveLeadMutation(companyId);
   const deleteLead = useDeleteLeadMutation(companyId);

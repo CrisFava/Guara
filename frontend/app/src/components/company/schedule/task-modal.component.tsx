@@ -1,4 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { formatDateLong } from 'frontend-shared/formatters/formatDate';
+import type { AdminTasksBoardColumn } from 'frontend-shared/models/admin-tasks-board.model';
+import {
+  PENDING_APPROVAL_COLUMN_ID,
+  APPROVED_COLUMN_ID,
+} from 'frontend-shared/models/admin-tasks-board.model';
+import type {
+  Task,
+  CreateClientTaskDTO,
+} from 'frontend-shared/models/task.model';
 import { useEffect, useState } from 'react';
 import { MdClose, MdOutlineCalendarToday } from 'react-icons/md';
 import { toast } from 'react-toastify';
@@ -8,11 +19,6 @@ import { ReferenceLinks } from '@/components/tasks/reference-links.component';
 import { FormInput } from '@/components/ui/form-input.component';
 import { FormSelect } from '@/components/ui/form-select.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { useAuth } from '@/contexts/auth.context';
-import { formatDateLong } from '@/formatters/formatDate';
-import type { AdminTasksBoardColumn } from '@/models/admin-tasks-board.model';
-import { PENDING_APPROVAL_COLUMN_ID, APPROVED_COLUMN_ID } from '@/models/admin-tasks-board.model';
-import type { Task, CreateClientTaskDTO } from '@/models/task.model';
 import { taskCategoriesQueryOptions } from '@/queries/task-category.queries';
 import {
   useApproveClientTaskMutation,
@@ -54,7 +60,9 @@ export function ClientTaskModal({
 
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
-  const [categoryId, setCategoryId] = useState(task?.categoryId ?? (categories[0]?.categoryId ?? ''));
+  const [categoryId, setCategoryId] = useState(
+    task?.categoryId ?? categories[0]?.categoryId ?? '',
+  );
   const [subcategoryId, setSubcategoryId] = useState(task?.subcategoryId ?? '');
   const [dueDateStr, setDueDateStr] = useState(
     defaultDate ? toInputDate(defaultDate) : '',
@@ -66,7 +74,9 @@ export function ClientTaskModal({
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {onClose();}
+      if (e.key === 'Escape') {
+        onClose();
+      }
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
@@ -74,10 +84,16 @@ export function ClientTaskModal({
 
   const handleSubmit = () => {
     const errs: Record<string, string> = {};
-    if (!title.trim()) {errs.title = 'Título obrigatório';}
-    if (!dueDateStr) {errs.dueDate = 'Data de entrega obrigatória';}
+    if (!title.trim()) {
+      errs.title = 'Título obrigatório';
+    }
+    if (!dueDateStr) {
+      errs.dueDate = 'Data de entrega obrigatória';
+    }
     setFieldErrors(errs);
-    if (Object.keys(errs).length > 0) {return;}
+    if (Object.keys(errs).length > 0) {
+      return;
+    }
 
     const [year, month, day] = dueDateStr.split('-').map(Number);
     const dueDate = new Date(year, month - 1, day, 12).getTime();
@@ -105,7 +121,9 @@ export function ClientTaskModal({
   };
 
   const handleApprove = () => {
-    if (!task) {return;}
+    if (!task) {
+      return;
+    }
 
     approveTask.mutate(
       { taskId: task.taskId, actorName: authorName || undefined },
@@ -122,7 +140,9 @@ export function ClientTaskModal({
   const currentColumn = columns.find((c) => c.columnId === task?.status);
   const canApprove = isView && task?.status === PENDING_APPROVAL_COLUMN_ID;
   const selectedCategory = categories.find((c) => c.categoryId === categoryId);
-  const taskCategory = categories.find((c) => c.categoryId === task?.categoryId);
+  const taskCategory = categories.find(
+    (c) => c.categoryId === task?.categoryId,
+  );
   const taskSubcategory = taskCategory?.subcategories.find(
     (s) => s.subcategoryId === task?.subcategoryId,
   );
@@ -131,7 +151,9 @@ export function ClientTaskModal({
     <div
       className="modal-overlay bg-black/50"
       onClick={(e) => {
-        if (e.target === e.currentTarget) {onClose();}
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
       }}
     >
       <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
@@ -223,8 +245,9 @@ export function ClientTaskModal({
                 value={title}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                   setTitle(e.target.value);
-                  if (fieldErrors.title)
-                    {setFieldErrors((p) => ({ ...p, title: '' }));}
+                  if (fieldErrors.title) {
+                    setFieldErrors((p) => ({ ...p, title: '' }));
+                  }
                 }}
                 error={fieldErrors.title}
               />
@@ -251,15 +274,20 @@ export function ClientTaskModal({
                   value={dueDateStr}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                     setDueDateStr(e.target.value);
-                    if (fieldErrors.dueDate)
-                      {setFieldErrors((p) => ({ ...p, dueDate: '' }));}
+                    if (fieldErrors.dueDate) {
+                      setFieldErrors((p) => ({ ...p, dueDate: '' }));
+                    }
                   }}
                   error={fieldErrors.dueDate}
                 />
               </div>
 
               {(selectedCategory?.subcategories.length ?? 0) > 0 && (
-                <FormSelect label="Subcategoria" value={subcategoryId} onChange={setSubcategoryId}>
+                <FormSelect
+                  label="Subcategoria"
+                  value={subcategoryId}
+                  onChange={setSubcategoryId}
+                >
                   <option value="">Nenhuma</option>
                   {selectedCategory?.subcategories.map((s) => (
                     <option key={s.subcategoryId} value={s.subcategoryId}>

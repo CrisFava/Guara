@@ -1,4 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { useTheme } from 'frontend-shared/contexts/theme.context';
 import {
   MdOutlineDarkMode,
   MdOutlineLightMode,
@@ -9,9 +11,7 @@ import {
 import { Breadcrumb } from '@/components/layout/breadcrumb.component';
 import { NotificationBell } from '@/components/layout/notification-bell.component';
 import { UserAvatar } from '@/components/ui/user-avatar.component';
-import { useAuth } from '@/contexts/auth.context';
 import { useSettingsModal } from '@/contexts/settings-modal.context';
-import { useTheme } from '@/contexts/theme.context';
 import { useSignoutMutation } from '@/queries/user.queries';
 import type { RouteAccessLevel } from '@/types/route-access.type';
 import { checkRouteAccess } from '@/utils/checkRouteAccess.util';

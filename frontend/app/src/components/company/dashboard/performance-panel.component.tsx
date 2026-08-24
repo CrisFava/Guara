@@ -1,6 +1,9 @@
 import { useId, useState } from 'react';
 
-import type { DailyPoint, WeeklyMetrics } from '@/utils/dashboard-insights.util';
+import type {
+  DailyPoint,
+  WeeklyMetrics,
+} from '@/utils/dashboard-insights.util';
 
 interface PerformancePanelProps {
   series: DailyPoint[];
@@ -54,7 +57,9 @@ export function PerformancePanel({ series, metrics }: PerformancePanelProps) {
   }));
 
   const linePath = points
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
+    .map(
+      (pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`,
+    )
     .join(' ');
   const areaPath = `${linePath} L${WIDTH},${HEIGHT} L0,${HEIGHT} Z`;
 
@@ -100,13 +105,28 @@ export function PerformancePanel({ series, metrics }: PerformancePanelProps) {
         >
           <defs>
             <linearGradient id={fillGradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" style={{ stopColor: 'var(--color-primary-glow)' }} stopOpacity="0.45" />
-              <stop offset="60%" style={{ stopColor: 'var(--color-primary)' }} stopOpacity="0.15" />
-              <stop offset="100%" style={{ stopColor: 'var(--color-primary)' }} stopOpacity="0" />
+              <stop
+                offset="0%"
+                style={{ stopColor: 'var(--color-primary-glow)' }}
+                stopOpacity="0.45"
+              />
+              <stop
+                offset="60%"
+                style={{ stopColor: 'var(--color-primary)' }}
+                stopOpacity="0.15"
+              />
+              <stop
+                offset="100%"
+                style={{ stopColor: 'var(--color-primary)' }}
+                stopOpacity="0"
+              />
             </linearGradient>
             <linearGradient id={strokeGradientId} x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" style={{ stopColor: 'var(--color-primary)' }} />
-              <stop offset="100%" style={{ stopColor: 'var(--color-primary-glow)' }} />
+              <stop
+                offset="100%"
+                style={{ stopColor: 'var(--color-primary-glow)' }}
+              />
             </linearGradient>
           </defs>
           <path d={areaPath} fill={`url(#${fillGradientId})`} stroke="none" />
@@ -143,7 +163,10 @@ export function PerformancePanel({ series, metrics }: PerformancePanelProps) {
                 cx={hovered.x}
                 cy={hovered.y}
                 r={4}
-                style={{ fill: 'var(--color-orange)', stroke: 'var(--color-card)' }}
+                style={{
+                  fill: 'var(--color-orange)',
+                  stroke: 'var(--color-card)',
+                }}
                 strokeWidth={2}
               />
             </>
@@ -158,8 +181,12 @@ export function PerformancePanel({ series, metrics }: PerformancePanelProps) {
               top: Math.max(hovered.y - 8, 0),
             }}
           >
-            <p className="font-semibold text-text">{hovered.point.leadsNovos} leads</p>
-            <p className="text-text-muted">{formatDayLabel(hovered.point.date)}</p>
+            <p className="font-semibold text-text">
+              {hovered.point.leadsNovos} leads
+            </p>
+            <p className="text-text-muted">
+              {formatDayLabel(hovered.point.date)}
+            </p>
           </div>
         )}
 

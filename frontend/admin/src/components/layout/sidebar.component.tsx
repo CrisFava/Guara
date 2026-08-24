@@ -90,7 +90,11 @@ export function Sidebar({
             title={collapsed ? 'Expandir menu' : 'Recolher menu'}
             className="btn-icon text-text-muted hover:text-text"
           >
-            {collapsed ? <MdChevronRight size={18} /> : <MdChevronLeft size={18} />}
+            {collapsed ? (
+              <MdChevronRight size={18} />
+            ) : (
+              <MdChevronLeft size={18} />
+            )}
           </button>
         </div>
 

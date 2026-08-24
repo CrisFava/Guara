@@ -1,8 +1,8 @@
+import { formatCurrency } from 'frontend-shared/formatters/formatCurrency';
 import { MdOutlineInventory2 } from 'react-icons/md';
 
 import { Badge } from '@/components/ui/badge.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { formatCurrency } from '@/formatters/formatCurrency';
 import {
   PLAN_BILLING_TYPE_LABELS,
   PLAN_FEATURE_LABELS,
@@ -38,16 +38,20 @@ export function PlansTable({ plans, isLoading, onSelect }: PlansTableProps) {
       <table className="w-full">
         <thead>
           <tr className="border-b border-border bg-bg/60">
-            {['Nome', 'Cobrança', 'Valor', 'Funcionalidades', 'Limite de tarefas'].map(
-              (col) => (
-                <th
-                  key={col}
-                  className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-text-sub"
-                >
-                  {col}
-                </th>
-              ),
-            )}
+            {[
+              'Nome',
+              'Cobrança',
+              'Valor',
+              'Funcionalidades',
+              'Limite de tarefas',
+            ].map((col) => (
+              <th
+                key={col}
+                className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-text-sub"
+              >
+                {col}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody className="divide-y divide-border bg-card">

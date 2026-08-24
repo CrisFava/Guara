@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
+import { auth } from 'frontend-shared/utils/firebase.util';
 
 import type { SubmitReviewDTO } from '@/models/review.model';
 import ReviewService from '@/services/review.service';
-import { auth } from '@/utils/firebase.util';
 
 export function useSubmitReviewMutation() {
   return useMutation({

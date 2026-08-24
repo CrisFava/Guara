@@ -1,5 +1,7 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { APPROVED_COLUMN_ID } from 'frontend-shared/models/admin-tasks-board.model';
+import type { AuditAction } from 'frontend-shared/models/audit.model';
 import { useMemo, useState } from 'react';
 
 import { AdminPageContainer } from '@/components/ui/page-container.component';
@@ -7,8 +9,6 @@ import { Spinner } from '@/components/ui/spinner.component';
 import { ActivityTimeline } from '@/components/workspace/history/activity-timeline.component';
 import { DeliveriesList } from '@/components/workspace/history/deliveries-list.component';
 import { useWorkspaceFilter } from '@/hooks/use-workspace-filter.hook';
-import type { AuditAction } from '@/models/audit.model';
-import { APPROVED_COLUMN_ID } from '@/models/admin-tasks-board.model';
 import {
   companiesQueryOptions,
   workspaceAuditLogsQueryOptions,

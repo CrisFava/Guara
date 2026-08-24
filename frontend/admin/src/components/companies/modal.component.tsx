@@ -1,4 +1,8 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import type { SaveCompanyDTO } from 'frontend-shared/models/company.model';
+import { firstTabWithError } from 'frontend-shared/utils/firstTabWithError.util';
+import { mapFirebaseError } from 'frontend-shared/utils/mapFirebaseError.util';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { DefaultValues, FieldErrors } from 'react-hook-form';
@@ -21,8 +25,6 @@ import { PhoneInput } from '@/components/ui/phone-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
 import { Tabs } from '@/components/ui/tabs.component';
 import { BRAZILIAN_STATES } from '@/constants/brazilian-states.const';
-import { useAuth } from '@/contexts/auth.context';
-import type { SaveCompanyDTO } from '@/models/company.model';
 import { adminsQueryOptions } from '@/queries/admin.queries';
 import { useSaveCompanyMutation } from '@/queries/company.queries';
 import {
@@ -33,8 +35,7 @@ import AdminService from '@/services/admin.service';
 import UserService from '@/services/user.service';
 import type { RouteAccessLevel } from '@/types/route-access.type';
 import { checkRouteAccess } from '@/utils/checkRouteAccess.util';
-import { firstTabWithError } from '@/utils/firstTabWithError.util';
-import { mapFirebaseError } from '@/utils/mapFirebaseError.util';
+
 
 const FORM_ID = 'company-form';
 
@@ -323,7 +324,11 @@ export function CreateCompanyModal({ onClose, onSaved }: CompanyModalProps) {
               name="business.businessSector"
               control={control}
               render={({ field }) => (
-                <FormSelect label="Setor de atuação" {...field} value={field.value ?? ''}>
+                <FormSelect
+                  label="Setor de atuação"
+                  {...field}
+                  value={field.value ?? ''}
+                >
                   <option value="imobiliaria">Imobiliária</option>
                   <option value="construtora">Construtora</option>
                   <option value="incorporadora">Incorporadora</option>
@@ -364,7 +369,11 @@ export function CreateCompanyModal({ onClose, onSaved }: CompanyModalProps) {
               name="business.revenueRange"
               control={control}
               render={({ field }) => (
-                <FormSelect label="Faixa de faturamento" {...field} value={field.value ?? ''}>
+                <FormSelect
+                  label="Faixa de faturamento"
+                  {...field}
+                  value={field.value ?? ''}
+                >
                   <option value="">Não informado</option>
                   <option value="UpTo500K">Até R$ 500K</option>
                   <option value="From500KTo2M">R$ 500K a R$ 2M</option>
@@ -548,7 +557,11 @@ export function CreateCompanyModal({ onClose, onSaved }: CompanyModalProps) {
               name="financial.contractType"
               control={control}
               render={({ field }) => (
-                <FormSelect label="Tipo de contrato" {...field} value={field.value ?? ''}>
+                <FormSelect
+                  label="Tipo de contrato"
+                  {...field}
+                  value={field.value ?? ''}
+                >
                   <option value="">Selecione...</option>
                   <option value="mrr">Recorrente (MRR)</option>
                   <option value="tcv">Fechado (TCV)</option>

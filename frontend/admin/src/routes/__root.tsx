@@ -13,6 +13,10 @@ import type { ErrorComponentProps } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { FirebaseError } from 'firebase/app';
 import { signOut } from 'firebase/auth';
+import { FcmNotificationsProvider } from 'frontend-shared/providers/fcm-notifications.provider';
+import { NotificationsProvider } from 'frontend-shared/providers/notifications.provider';
+import { ThemeProvider } from 'frontend-shared/providers/theme.provider';
+import { auth } from 'frontend-shared/utils/firebase.util';
 import { useEffect } from 'react';
 import { MdOutlineReportProblem, MdOutlineSearchOff } from 'react-icons/md';
 import { ToastContainer } from 'react-toastify';
@@ -21,10 +25,6 @@ import toastifyCss from 'react-toastify/dist/ReactToastify.css?url';
 import type { RouterContext } from '../router';
 import appCss from '../styles.css?url';
 
-import { FcmNotificationsProvider } from '@/providers/fcm-notifications.provider';
-import { NotificationsProvider } from '@/providers/notifications.provider';
-import { ThemeProvider } from '@/providers/theme.provider';
-import { auth } from '@/utils/firebase.util';
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
@@ -56,9 +56,11 @@ function RootErrorBoundary({ error }: ErrorComponentProps) {
   const router = useRouter();
 
   const isPermissionDenied =
-    error instanceof FirebaseError && error.code === 'functions/permission-denied';
+    error instanceof FirebaseError &&
+    error.code === 'functions/permission-denied';
   const isUnauthenticated =
-    error instanceof FirebaseError && error.code === 'functions/unauthenticated';
+    error instanceof FirebaseError &&
+    error.code === 'functions/unauthenticated';
 
   useEffect(() => {
     if (isPermissionDenied) {

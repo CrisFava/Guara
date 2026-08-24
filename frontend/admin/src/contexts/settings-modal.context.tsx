@@ -9,12 +9,15 @@ export interface SettingsModalContextState {
   close: () => void;
 }
 
-export const SettingsModalContext = createContext<SettingsModalContextState | null>(
-  null,
-);
+export const SettingsModalContext =
+  createContext<SettingsModalContextState | null>(null);
 
 export function useSettingsModal() {
   const ctx = useContext(SettingsModalContext);
-  if (!ctx) {throw new Error('useSettingsModal must be used within SettingsModalProvider');}
+  if (!ctx) {
+    throw new Error(
+      'useSettingsModal must be used within SettingsModalProvider',
+    );
+  }
   return ctx;
 }

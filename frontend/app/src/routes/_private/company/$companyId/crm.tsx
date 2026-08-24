@@ -4,12 +4,12 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import type { Lead } from 'frontend-shared/models/lead.model';
 import { useMemo, useState } from 'react';
 
 import { CrmBoard } from '@/components/company/crm/crm-board.component';
 import { CrmFunnelTabs } from '@/components/company/crm/crm-funnel-tabs.component';
 import { LeadDrawer } from '@/components/company/crm/lead-drawer.component';
-import type { Lead } from '@/models/lead.model';
 import {
   crmColumnsQueryOptions,
   crmFunnelsQueryOptions,
@@ -59,13 +59,9 @@ function CompanyCrm() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const { data: leads } = useSuspenseQuery(leadsQueryOptions(companyId));
-  const { data: funnels } = useSuspenseQuery(
-    crmFunnelsQueryOptions(companyId),
-  );
+  const { data: funnels } = useSuspenseQuery(crmFunnelsQueryOptions(companyId));
   const { data: tags } = useSuspenseQuery(crmTagsQueryOptions(companyId));
-  const { data: origins } = useSuspenseQuery(
-    crmOriginsQueryOptions(companyId),
-  );
+  const { data: origins } = useSuspenseQuery(crmOriginsQueryOptions(companyId));
   const { data: teammates = [] } = useQuery(
     crmTeammatesQueryOptions(companyId),
   );

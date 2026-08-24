@@ -1,12 +1,12 @@
 import { httpsCallable } from 'firebase/functions';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-
 import type {
   RealEstate,
   RealEstateStatus,
   SaveRealEstateDTO,
-} from '@/models/real-estate.model';
-import { functions, storage } from '@/utils/firebase.util';
+} from 'frontend-shared/models/real-estate.model';
+import { functions, storage } from 'frontend-shared/utils/firebase.util';
+
 import type {
   ImportRealEstateResult,
   ImportRealEstateRow,

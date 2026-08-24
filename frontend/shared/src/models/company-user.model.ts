@@ -1,1 +1,1 @@
-export type { UserProfile } from '@/models/user-profile.model';
+export type { UserProfile } from './user-profile.model';

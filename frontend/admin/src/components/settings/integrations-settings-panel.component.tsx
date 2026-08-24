@@ -1,11 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { formatDateLong } from 'frontend-shared/formatters/formatDate';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 
 import { Badge } from '@/components/ui/badge.component';
 import { FormSelect } from '@/components/ui/form-select.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { formatDateLong } from '@/formatters/formatDate';
 import {
   INTEGRATION_ENVIRONMENT_LABELS,
   INTEGRATION_ENVIRONMENTS,
@@ -68,7 +68,8 @@ export function IntegrationsSettingsPanel() {
 
           {asaasSettings.configured && asaasSettings.updatedAt && (
             <p className="text-[11px] text-text-muted">
-              Ambiente atual: {INTEGRATION_ENVIRONMENT_LABELS[asaasSettings.environment!]}
+              Ambiente atual:{' '}
+              {INTEGRATION_ENVIRONMENT_LABELS[asaasSettings.environment!]}
               {' · '}
               Atualizado em {formatDateLong(asaasSettings.updatedAt)}
             </p>

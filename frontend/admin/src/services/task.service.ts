@@ -1,8 +1,12 @@
 import { httpsCallable } from 'firebase/functions';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-
-import type { Task, SaveTaskDTO, CreateClientTaskDTO, TaskUsage } from '@/models/task.model';
-import { functions, storage } from '@/utils/firebase.util';
+import type {
+  Task,
+  SaveTaskDTO,
+  CreateClientTaskDTO,
+  TaskUsage,
+} from 'frontend-shared/models/task.model';
+import { functions, storage } from 'frontend-shared/utils/firebase.util';
 
 export default class TaskService {
   private static listCallable = httpsCallable<void, Task[]>(
@@ -53,15 +57,15 @@ export default class TaskService {
     await this.deleteCallable({ taskId });
   }
 
-  private static createClientTaskCallable = httpsCallable<CreateClientTaskDTO, Task>(
-    functions,
-    'createClientTaskHandler',
-  );
+  private static createClientTaskCallable = httpsCallable<
+    CreateClientTaskDTO,
+    Task
+  >(functions, 'createClientTaskHandler');
 
-  private static listClientTasksCallable = httpsCallable<{ companyId?: string }, { tasks: Task[]; usage: TaskUsage }>(
-    functions,
-    'listClientTasksHandler',
-  );
+  private static listClientTasksCallable = httpsCallable<
+    { companyId?: string },
+    { tasks: Task[]; usage: TaskUsage }
+  >(functions, 'listClientTasksHandler');
 
   private static listCalendarTasksCallable = httpsCallable<
     { companyId?: string; year: number; month: number },
@@ -73,12 +77,18 @@ export default class TaskService {
     return r.data;
   }
 
-  static async listClientTasks(companyId?: string): Promise<{ tasks: Task[]; usage: TaskUsage }> {
+  static async listClientTasks(
+    companyId?: string,
+  ): Promise<{ tasks: Task[]; usage: TaskUsage }> {
     const r = await this.listClientTasksCallable({ companyId });
     return r.data;
   }
 
-  static async listCalendarTasks(year: number, month: number, companyId?: string): Promise<Task[]> {
+  static async listCalendarTasks(
+    year: number,
+    month: number,
+    companyId?: string,
+  ): Promise<Task[]> {
     const r = await this.listCalendarTasksCallable({ year, month, companyId });
     return r.data.tasks;
   }
@@ -88,7 +98,10 @@ export default class TaskService {
     { success: boolean }
   >(functions, 'updateClientTaskImagesHandler');
 
-  static async updateClientTaskImages(taskId: string, referenceImages: string[]): Promise<void> {
+  static async updateClientTaskImages(
+    taskId: string,
+    referenceImages: string[],
+  ): Promise<void> {
     await this.updateClientTaskImagesCallable({ taskId, referenceImages });
   }
 

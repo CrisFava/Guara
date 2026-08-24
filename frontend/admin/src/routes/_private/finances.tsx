@@ -1,5 +1,6 @@
 import { FinanceTransactionsTab } from '@components/finances/transactions-tab.component';
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
 import { useState } from 'react';
 import {
   MdCallMade,
@@ -14,7 +15,6 @@ import {
 import type { SidebarNavItem } from '@/components/layout/sidebar.component';
 import { Sidebar } from '@/components/layout/sidebar.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
-import { useAuth } from '@/contexts/auth.context';
 import { useSettingsModal } from '@/contexts/settings-modal.context';
 import { companiesQueryOptions } from '@/queries/company.queries';
 import {

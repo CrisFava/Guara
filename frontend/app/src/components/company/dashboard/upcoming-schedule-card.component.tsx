@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router';
-
-import type { AdminTasksBoardColumn } from '@/models/admin-tasks-board.model';
-import type { Task } from '@/models/task.model';
+import type { AdminTasksBoardColumn } from 'frontend-shared/models/admin-tasks-board.model';
+import type { Task } from 'frontend-shared/models/task.model';
 
 interface UpcomingScheduleCardProps {
   companyId: string;
