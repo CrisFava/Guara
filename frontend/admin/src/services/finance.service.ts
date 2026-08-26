@@ -5,10 +5,16 @@ import type {
   AsaasSettings,
   CompanyContractSummary,
   FinanceAccount,
+  FinanceGeneralSettings,
+  FinanceRecurringAccount,
   FinanceSubcategory,
+  ProLaboreSettings,
   SaveAsaasSettingsDTO,
   SaveFinanceAccountDTO,
+  SaveFinanceGeneralSettingsDTO,
+  SaveFinanceRecurringAccountDTO,
   SaveFinanceSubcategoryDTO,
+  SaveProLaboreSettingsDTO,
   SaveTransactionDTO,
   Transaction,
 } from '@/models/finance.model';
@@ -90,6 +96,41 @@ export default class FinanceService {
     { companyId: string },
     CompanyContractSummary
   >(functions, 'getCompanyContractSummaryHandler');
+
+  private static getFinanceSettingsCallable = httpsCallable<
+    void,
+    FinanceGeneralSettings
+  >(functions, 'getFinanceSettingsHandler');
+
+  private static saveFinanceSettingsCallable = httpsCallable<
+    SaveFinanceGeneralSettingsDTO,
+    FinanceGeneralSettings
+  >(functions, 'saveFinanceSettingsHandler');
+
+  private static getProLaboreSettingsCallable = httpsCallable<
+    void,
+    ProLaboreSettings
+  >(functions, 'getProLaboreSettingsHandler');
+
+  private static saveProLaboreSettingsCallable = httpsCallable<
+    SaveProLaboreSettingsDTO,
+    ProLaboreSettings
+  >(functions, 'saveProLaboreSettingsHandler');
+
+  private static listRecurringAccountsCallable = httpsCallable<
+    void,
+    FinanceRecurringAccount[]
+  >(functions, 'listRecurringAccountsHandler');
+
+  private static saveRecurringAccountCallable = httpsCallable<
+    SaveFinanceRecurringAccountDTO,
+    FinanceRecurringAccount
+  >(functions, 'saveRecurringAccountHandler');
+
+  private static deleteRecurringAccountCallable = httpsCallable<
+    { recurringAccountId: string },
+    FinanceRecurringAccount
+  >(functions, 'deleteRecurringAccountHandler');
 
   static async listTransactions(): Promise<Transaction[]> {
     const r = await this.listTransactionsCallable();
@@ -176,5 +217,47 @@ export default class FinanceService {
   ): Promise<CompanyContractSummary> {
     const r = await this.getCompanyContractSummaryCallable({ companyId });
     return r.data;
+  }
+
+  static async getFinanceSettings(): Promise<FinanceGeneralSettings> {
+    const r = await this.getFinanceSettingsCallable();
+    return r.data;
+  }
+
+  static async saveFinanceSettings(
+    dto: SaveFinanceGeneralSettingsDTO,
+  ): Promise<FinanceGeneralSettings> {
+    const r = await this.saveFinanceSettingsCallable(dto);
+    return r.data;
+  }
+
+  static async getProLaboreSettings(): Promise<ProLaboreSettings> {
+    const r = await this.getProLaboreSettingsCallable();
+    return r.data;
+  }
+
+  static async saveProLaboreSettings(
+    dto: SaveProLaboreSettingsDTO,
+  ): Promise<ProLaboreSettings> {
+    const r = await this.saveProLaboreSettingsCallable(dto);
+    return r.data;
+  }
+
+  static async listRecurringAccounts(): Promise<FinanceRecurringAccount[]> {
+    const r = await this.listRecurringAccountsCallable();
+    return r.data;
+  }
+
+  static async saveRecurringAccount(
+    dto: SaveFinanceRecurringAccountDTO,
+  ): Promise<FinanceRecurringAccount> {
+    const r = await this.saveRecurringAccountCallable(dto);
+    return r.data;
+  }
+
+  static async deleteRecurringAccount(
+    recurringAccountId: string,
+  ): Promise<void> {
+    await this.deleteRecurringAccountCallable({ recurringAccountId });
   }
 }

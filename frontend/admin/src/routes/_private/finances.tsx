@@ -1,3 +1,6 @@
+import { FinanceOverviewTab } from '@components/finances/overview-tab.component';
+import { ProLaboreTab } from '@components/finances/prolabore-tab.component';
+import { FinanceRecurringAccountsTab } from '@components/finances/recurring-accounts-tab.component';
 import { FinanceTransactionsTab } from '@components/finances/transactions-tab.component';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useAuth } from 'frontend-shared/contexts/auth.context';
@@ -8,8 +11,10 @@ import {
   MdMenu,
   MdOutlineBarChart,
   MdOutlineDashboard,
+  MdOutlinePercent,
   MdOutlineReceiptLong,
   MdOutlineSettings,
+  MdRepeat,
 } from 'react-icons/md';
 
 import type { SidebarNavItem } from '@/components/layout/sidebar.component';
@@ -20,6 +25,8 @@ import { companiesQueryOptions } from '@/queries/company.queries';
 import {
   financeAccountsQueryOptions,
   financeSubcategoriesQueryOptions,
+  proLaboreSettingsQueryOptions,
+  recurringAccountsQueryOptions,
   transactionsQueryOptions,
 } from '@/queries/finance.queries';
 import type { RouteAccessLevel } from '@/types/route-access.type';
@@ -48,6 +55,8 @@ export const Route = createFileRoute('/_private/finances')({
       context.queryClient.ensureQueryData(financeSubcategoriesQueryOptions()),
       context.queryClient.ensureQueryData(financeAccountsQueryOptions()),
       context.queryClient.ensureQueryData(companiesQueryOptions()),
+      context.queryClient.ensureQueryData(recurringAccountsQueryOptions()),
+      context.queryClient.ensureQueryData(proLaboreSettingsQueryOptions()),
     ]),
   component: FinancePage,
 });
@@ -57,13 +66,15 @@ const TABS = [
   { id: 'lancamentos', label: 'Lançamentos', icon: MdOutlineReceiptLong },
   { id: 'contas-a-receber', label: 'Contas a Receber', icon: MdCallMade },
   { id: 'contas-a-pagar', label: 'Contas a Pagar', icon: MdCallReceived },
+  { id: 'recorrencias', label: 'Recorrências', icon: MdRepeat },
+  { id: 'pro-labore', label: 'Pró-labore', icon: MdOutlinePercent },
   { id: 'dre', label: 'DRE', icon: MdOutlineBarChart },
 ];
 
 const SIDEBAR_COLLAPSED_KEY = 'finances-sidebar-collapsed';
 
 function FinancePage() {
-  const [activeTab, setActiveTab] = useState('lancamentos');
+  const [activeTab, setActiveTab] = useState('visao-geral');
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1',
   );
@@ -130,11 +141,7 @@ function FinancePage() {
           </div>
 
           <div className="mt-6">
-            {activeTab === 'visao-geral' && (
-              <div className="flex flex-col items-center gap-2 py-16 text-text-muted">
-                <p className="text-[13px]">Em breve.</p>
-              </div>
-            )}
+            {activeTab === 'visao-geral' && <FinanceOverviewTab />}
             {activeTab === 'lancamentos' && <FinanceTransactionsTab />}
             {activeTab === 'contas-a-pagar' && (
               <FinanceTransactionsTab
@@ -150,6 +157,8 @@ function FinancePage() {
                 pendingOnly
               />
             )}
+            {activeTab === 'recorrencias' && <FinanceRecurringAccountsTab />}
+            {activeTab === 'pro-labore' && <ProLaboreTab />}
             {activeTab === 'dre' && (
               <div className="flex flex-col items-center gap-2 py-16 text-text-muted">
                 <p className="text-[13px]">Em breve.</p>

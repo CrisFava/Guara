@@ -118,6 +118,8 @@ interface Props {
   title?: string;
   /** Trava o tipo (some com o filtro de Tipo e o filtro de categoria só mostra as desse tipo). */
   presetType?: TransactionType;
+  /** Trava a categoria (some com o filtro de Categoria). Usado pela aba Pró-labore. */
+  presetCategory?: FinanceCategoryType;
   /**
    * Visão "Contas a Pagar/Receber": mostra só previsto/atrasado (nunca realizado),
    * some com a opção "Realizado" no filtro de Status, ordena por vencimento e
@@ -129,6 +131,7 @@ interface Props {
 export function FinanceTransactionsTab({
   title,
   presetType,
+  presetCategory,
   pendingOnly,
 }: Props = {}) {
   const { data: transactions } = useSuspenseQuery(transactionsQueryOptions());
@@ -167,6 +170,7 @@ export function FinanceTransactionsTab({
         : isWithinPeriod(t.accrualDate, period);
     const result = transactions
       .filter((t) => !presetType || t.type === presetType)
+      .filter((t) => !presetCategory || t.category === presetCategory)
       .filter((t) => !pendingOnly || t.status !== 'realizado')
       .filter((t) => !filterType || t.type === filterType)
       .filter((t) => !filterStatus || t.status === filterStatus)
@@ -188,6 +192,7 @@ export function FinanceTransactionsTab({
   }, [
     transactions,
     presetType,
+    presetCategory,
     pendingOnly,
     filterType,
     filterStatus,
@@ -547,22 +552,24 @@ export function FinanceTransactionsTab({
               </FormSelect>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <span className="form-label">Categoria</span>
-              <FormSelect
-                value={filterCategory}
-                onChange={(value) =>
-                  setFilterCategory(value as '' | FinanceCategoryType)
-                }
-              >
-                <option value="">Todas</option>
-                {categoryOptions.map((c) => (
-                  <option key={c} value={c}>
-                    {FINANCE_CATEGORY_TYPE_LABELS[c]}
-                  </option>
-                ))}
-              </FormSelect>
-            </div>
+            {!presetCategory && (
+              <div className="flex flex-col gap-1">
+                <span className="form-label">Categoria</span>
+                <FormSelect
+                  value={filterCategory}
+                  onChange={(value) =>
+                    setFilterCategory(value as '' | FinanceCategoryType)
+                  }
+                >
+                  <option value="">Todas</option>
+                  {categoryOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {FINANCE_CATEGORY_TYPE_LABELS[c]}
+                    </option>
+                  ))}
+                </FormSelect>
+              </div>
+            )}
 
             <PeriodFilter value={period} onChange={setPeriod} />
 
@@ -745,9 +752,19 @@ export function FinanceTransactionsTab({
                       <Badge variant={STATUS_BADGE_VARIANT[t.status]}>
                         {TRANSACTION_STATUS_LABELS[t.status]}
                       </Badge>
-                      {t.origin !== 'manual' && (
+                      {t.origin === 'contas' && (
                         <span title="Criado via Contas a Pagar/Receber">
                           <Badge variant="default">Contas</Badge>
+                        </span>
+                      )}
+                      {t.origin === 'auto' && (
+                        <span title="Gerado automaticamente (contrato, cadastro recorrente ou pró-labore)">
+                          <Badge variant="teal">Auto</Badge>
+                        </span>
+                      )}
+                      {t.origin === 'asaas' && (
+                        <span title="Sincronizado da integração Asaas">
+                          <Badge variant="purple">Asaas</Badge>
                         </span>
                       )}
                     </div>

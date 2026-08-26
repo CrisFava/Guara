@@ -7,7 +7,10 @@ import {
 import type {
   SaveAsaasSettingsDTO,
   SaveFinanceAccountDTO,
+  SaveFinanceGeneralSettingsDTO,
+  SaveFinanceRecurringAccountDTO,
   SaveFinanceSubcategoryDTO,
+  SaveProLaboreSettingsDTO,
   SaveTransactionDTO,
 } from '@/models/finance.model';
 import FinanceService from '@/services/finance.service';
@@ -17,6 +20,9 @@ export const financeKeys = {
   subcategories: ['finance-subcategories'] as const,
   accounts: ['finance-accounts'] as const,
   asaasSettings: ['finance-asaas-settings'] as const,
+  generalSettings: ['finance-general-settings'] as const,
+  proLaboreSettings: ['finance-prolabore-settings'] as const,
+  recurringAccounts: ['finance-recurring-accounts'] as const,
 };
 
 export const transactionsQueryOptions = () =>
@@ -41,6 +47,24 @@ export const asaasSettingsQueryOptions = () =>
   queryOptions({
     queryKey: financeKeys.asaasSettings,
     queryFn: () => FinanceService.getAsaasSettings(),
+  });
+
+export const financeGeneralSettingsQueryOptions = () =>
+  queryOptions({
+    queryKey: financeKeys.generalSettings,
+    queryFn: () => FinanceService.getFinanceSettings(),
+  });
+
+export const proLaboreSettingsQueryOptions = () =>
+  queryOptions({
+    queryKey: financeKeys.proLaboreSettings,
+    queryFn: () => FinanceService.getProLaboreSettings(),
+  });
+
+export const recurringAccountsQueryOptions = () =>
+  queryOptions({
+    queryKey: financeKeys.recurringAccounts,
+    queryFn: () => FinanceService.listRecurringAccounts(),
   });
 
 export function useSaveTransactionMutation() {
@@ -163,6 +187,63 @@ export function usePullCompanyContractMutation() {
       FinanceService.getCompanyContractSummary(companyId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financeKeys.subcategories });
+    },
+  });
+}
+
+export function useSaveFinanceGeneralSettingsMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (dto: SaveFinanceGeneralSettingsDTO) =>
+      FinanceService.saveFinanceSettings(dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: financeKeys.generalSettings });
+    },
+  });
+}
+
+export function useSaveProLaboreSettingsMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (dto: SaveProLaboreSettingsDTO) =>
+      FinanceService.saveProLaboreSettings(dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: financeKeys.proLaboreSettings,
+      });
+    },
+  });
+}
+
+/** Salvar um cadastro gera lançamentos na hora — invalida também `transactions`. */
+export function useSaveRecurringAccountMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (dto: SaveFinanceRecurringAccountDTO) =>
+      FinanceService.saveRecurringAccount(dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: financeKeys.recurringAccounts,
+      });
+      queryClient.invalidateQueries({ queryKey: financeKeys.transactions });
+    },
+  });
+}
+
+export function useDeleteRecurringAccountMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (recurringAccountId: string) =>
+      FinanceService.deleteRecurringAccount(recurringAccountId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: financeKeys.recurringAccounts,
+      });
+      queryClient.invalidateQueries({ queryKey: financeKeys.transactions });
     },
   });
 }

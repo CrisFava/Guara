@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
 import { BankAccountModal } from '@/components/settings/bank-account-modal.component';
+import { FormSelect } from '@/components/ui/form-select.component';
 import { Spinner } from '@/components/ui/spinner.component';
 import {
   FINANCE_CATEGORY_TYPES,
@@ -16,8 +17,10 @@ import type {
 } from '@/models/finance.model';
 import {
   financeAccountsQueryOptions,
+  financeGeneralSettingsQueryOptions,
   financeSubcategoriesQueryOptions,
   useDeleteFinanceSubcategoryMutation,
+  useSaveFinanceGeneralSettingsMutation,
   useSaveFinanceSubcategoryMutation,
 } from '@/queries/finance.queries';
 import type {
@@ -30,7 +33,7 @@ import {
   toDraftSubcategoriesByCategory,
 } from '@/utils/finance-settings-draft.util';
 
-type Section = 'subcategories' | 'accounts';
+type Section = 'general' | 'subcategories' | 'accounts';
 
 interface RemovingSubcategory {
   categoryType: FinanceCategoryType;
@@ -48,11 +51,22 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
     financeSubcategoriesQueryOptions(),
   );
   const { data: accounts } = useSuspenseQuery(financeAccountsQueryOptions());
+  const { data: generalSettings } = useSuspenseQuery(
+    financeGeneralSettingsQueryOptions(),
+  );
 
   const saveSubcategory = useSaveFinanceSubcategoryMutation();
   const deleteSubcategory = useDeleteFinanceSubcategoryMutation();
+  const saveGeneralSettings = useSaveFinanceGeneralSettingsMutation();
 
   const [section, setSection] = useState<Section>('subcategories');
+
+  const [draftDefaultAccountId, setDraftDefaultAccountId] = useState(
+    () => generalSettings.defaultReceivableAccountId ?? '',
+  );
+  const [isSavingGeneral, setIsSavingGeneral] = useState(false);
+  const generalDirty =
+    draftDefaultAccountId !== (generalSettings.defaultReceivableAccountId ?? '');
   const [selectedCategoryType, setSelectedCategoryType] =
     useState<FinanceCategoryType>('receitaRecorrente');
 
@@ -85,11 +99,12 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
   >(undefined);
   const [showAccountModal, setShowAccountModal] = useState(false);
 
-  const dirty = isSubcategoriesDirty(
+  const subcategoriesDirty = isSubcategoriesDirty(
     draftSubs,
     originalSubs,
     removedSubcategoryIds,
   );
+  const dirty = section === 'general' ? generalDirty : subcategoriesDirty;
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -238,6 +253,24 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
     }
   };
 
+  const handleCancelGeneral = () => {
+    setDraftDefaultAccountId(generalSettings.defaultReceivableAccountId ?? '');
+  };
+
+  const handleSaveGeneral = async () => {
+    setIsSavingGeneral(true);
+    try {
+      await saveGeneralSettings.mutateAsync({
+        defaultReceivableAccountId: draftDefaultAccountId || undefined,
+      });
+      toast.success('Configurações salvas!');
+    } catch {
+      toast.error('Não foi possível salvar. Tente novamente.');
+    } finally {
+      setIsSavingGeneral(false);
+    }
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex shrink-0 items-center gap-3 border-b border-border px-6 py-4">
@@ -253,6 +286,7 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
       <div className="flex shrink-0 gap-2 border-b border-border px-6 pt-4">
         {(
           [
+            ['general', 'Geral'],
             ['subcategories', 'Subcategorias'],
             ['accounts', 'Contas'],
           ] as const
@@ -273,6 +307,31 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
       </div>
 
       <div className="flex flex-1 gap-8 overflow-y-auto px-6 py-6">
+        {section === 'general' && (
+          <div className="flex w-full max-w-sm flex-col gap-2">
+            <h2 className="text-[13px] font-bold text-text">
+              Contas a Receber automáticas
+            </h2>
+            <p className="mb-1 text-[12px] text-text-muted">
+              Conta usada nas Contas a Receber geradas automaticamente a
+              partir do contrato (MRR/TCV) de cada cliente. Sem essa conta
+              configurada, a geração automática fica pausada.
+            </p>
+            <FormSelect
+              label="Conta padrão"
+              value={draftDefaultAccountId}
+              onChange={setDraftDefaultAccountId}
+            >
+              <option value="">— nenhuma —</option>
+              {accounts.map((account) => (
+                <option key={account.accountId} value={account.accountId}>
+                  {account.name}
+                </option>
+              ))}
+            </FormSelect>
+          </div>
+        )}
+
         {section === 'subcategories' && (
           <>
             <div className="flex w-full max-w-sm shrink-0 flex-col gap-2">
@@ -466,12 +525,34 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
         )}
       </div>
 
-      {section !== 'accounts' && (
+      {section === 'general' && (
+        <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border px-6 py-4">
+          <button
+            type="button"
+            onClick={handleCancelGeneral}
+            disabled={!generalDirty || isSavingGeneral}
+            className="btn-ghost-border"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSaveGeneral()}
+            disabled={!generalDirty || isSavingGeneral}
+            className="btn-primary"
+          >
+            {isSavingGeneral && <Spinner size={12} />}
+            Salvar
+          </button>
+        </div>
+      )}
+
+      {section === 'subcategories' && (
         <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border px-6 py-4">
           <button
             type="button"
             onClick={handleCancel}
-            disabled={!dirty || isSaving}
+            disabled={!subcategoriesDirty || isSaving}
             className="btn-ghost-border"
           >
             Cancelar
@@ -479,7 +560,7 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
           <button
             type="button"
             onClick={() => void handleSave()}
-            disabled={!dirty || isSaving}
+            disabled={!subcategoriesDirty || isSaving}
             className="btn-primary"
           >
             {isSaving && <Spinner size={12} />}

@@ -112,6 +112,28 @@ export class TransactionRepository {
     );
   }
 
+  /** All transactions sharing a `groupId` (parcelamento/recorrência/contrato/cadastro). */
+  static async listByGroupId(groupId: string): Promise<TransactionDTO[]> {
+    const snap = await this.col.where("groupId", "==", groupId).get();
+    return snap.docs.map((doc) =>
+      toDTO(doc.id, doc.data() as TransactionDocument),
+    );
+  }
+
+  /** All transactions whose `accrualDate` falls in `[startMs, endMs)`. Status/type/category are filtered in memory by the caller. */
+  static async listByAccrualRange(
+    startMs: number,
+    endMs: number,
+  ): Promise<TransactionDTO[]> {
+    const snap = await this.col
+      .where("accrualDate", ">=", Timestamp.fromMillis(startMs))
+      .where("accrualDate", "<", Timestamp.fromMillis(endMs))
+      .get();
+    return snap.docs.map((doc) =>
+      toDTO(doc.id, doc.data() as TransactionDocument),
+    );
+  }
+
   /** Sets `status` to `"realizado"` and records `paidDate`. */
   static async markPaid(
     transactionId: string,

@@ -180,6 +180,9 @@ Coleção: `companies`. `cnpjIndex` (índice interno usado só para checar CNPJ 
 | LinkedIn | String | Não | String livre. |
 | observações | String | Não | String livre. |
 | serviços contratados | lista de opções | Não | Dá pra criar um serviço novo direto na tela. |
+
+As linhas abaixo (contrato administrativo) ficam, no documento real, agrupadas num objeto aninhado `financial: {contractedServiceIds, contractType, administrativeResponsibleUid, mrr?, tcv?}` — não são campos soltos na raiz do documento, ao contrário do que a tabela sugere pela ordem. Salvar/editar `financial` numa empresa dispara `onCompanyFinancialChanged` (trigger de Firestore em `functions-finance`, gatilho em `companies/{companyId}`), que reconcilia as Contas a Receber (`finance_transactions`, `groupId: "{companyId}-mrr"` ou `"{companyId}-tcv"`) com o contrato atual — cria/atualiza/apaga as `previsto` conforme o contrato muda, nunca toca nas `realizado`. Usa a conta configurada em `finance_settings/general.defaultReceivableAccountId`; sem essa conta configurada, a geração fica pausada (só loga aviso).
+
 | tipo de contrato | lista de opções | No cadastro é opcional, mas na edição (aba financeira) é obrigatório — inconsistência entre as duas telas | Recorrente (mensal) ou fechado (valor único). |
 | responsável administrativo | String | Não | Escolhido entre os admins. |
 | valor mensal (contrato recorrente) | valor em reais | Obrigatório se o contrato for recorrente | Precisa ser positivo. |
@@ -336,9 +339,9 @@ Coleção: `finance_transactions`.
 | accrualDate (competência) | mês/ano | Sim | Mês/ano ao qual o lançamento pertence financeiramente, independente de quando é efetivamente pago/recebido — base da DRE. Digitado como texto livre (numérico "MM-AAAA" ou escrito, ex. "JAN 2026"). |
 | paidDate (data de pagamento) | data | Automático | Preenchida/limpa automaticamente junto com `status` (ver acima). |
 | description | String | Não | Máximo de 200 caracteres. |
-| groupId | String | Automático | Preenchido só quando o lançamento nasce de um parcelamento — todos os lançamentos da mesma compra parcelada compartilham o mesmo `groupId`. |
+| groupId | String | Automático | Preenchido quando o lançamento nasce de um parcelamento/recorrência manual, de um contrato de empresa (`{companyId}-mrr` ou `{companyId}-tcv`), de um cadastro de conta recorrente (`FinanceRecurringAccount.recurringAccountId`) ou do fechamento mensal de pró-labore (`pro-labore-{AAAA-MM}`) — todos os lançamentos do mesmo grupo compartilham esse valor e são reconciliados juntos (ver `origin: "auto"` abaixo). |
 | installmentIndex / installmentTotal (parcela) | número | Automático / Editável | Só preenchidos quando `groupId` existe. Ex.: 2 de 5. `installmentIndex` pode ser corrigido direto na tela (só o índice — `installmentTotal` e `groupId` não mudam por ali). |
-| origin (origem) | lista de opções | Automático | Manual (criado pela tela) ou Asaas (sincronizado da integração). |
+| origin (origem) | lista de opções | Automático | Manual (criado pela tela), Contas (criado via "Criar Conta a Receber/Pagar", inclusive puxando dados do contrato), Auto (gerado sem humano no meio: trigger de contrato de empresa, cadastro de conta recorrente, ou fechamento mensal de pró-labore) ou Asaas (sincronizado da integração — ainda não implementado). |
 | externalId | String | Automático | Id do lançamento correspondente no Asaas, preenchido só quando `origin` é "asaas". |
 | createdBy / createdAt / updatedAt | String/data | Automático | — |
 
@@ -386,6 +389,49 @@ Coleção: `integration_settings` — um documento fixo por integração (hoje s
 | updatedAt | data | Automático | — |
 
 Tela de cadastro fica em Configurações → Integrações, restrita a administradores com a permissão de gerenciar configurações.
+
+### FinanceRecurringAccount (cadastro de conta recorrente)
+
+Coleção: `finance_recurring_accounts`. Cadastro de uma Conta a Receber ou a Pagar de valor fixo que se repete mensalmente, independente de contrato de empresa — ao salvar, reconcilia na hora as `finance_transactions` do grupo (`groupId` = id deste documento), sem trigger.
+
+| Nome | Tipo | Obrigatório? | Especificações |
+| ---- | ---- | ------------ | --------------- |
+| type (tipo) | lista de opções | Sim | Entrada ou saída. |
+| category / subcategoryId / subcategoryName | lista de opções | Sim / Não | Mesma regra do `Transaction`. |
+| companyId / companyName (cliente / projeto) | lista de opções / String | Não | Mesmo campo híbrido do `Transaction`. |
+| amount (valor) | valor em reais | Sim | Repetido igual em todas as ocorrências (não é um total dividido). |
+| paymentMethod (forma de pagamento) | lista de opções | Sim | — |
+| accountId / accountName (conta) | lista de opções / String | Sim / Automático | Escolhida no próprio cadastro — não usa a conta padrão de `FinanceGeneralSettings`. |
+| day (dia de pagamento/recebimento) | número | Sim | 1 a 31, clampado ao último dia válido de cada mês gerado. |
+| startMonth (mês de início) | mês/ano | Sim | Millis do primeiro dia do mês. |
+| endMonth (mês final) | mês/ano | Obrigatório se `isRecurring` for falso | Não pode ser informado se `isRecurring` for verdadeiro. |
+| isRecurring (recorrente) | booleano | Sim | Checkbox na tela — marcado, gera sem data final (até 24 meses à frente, teto recalculado a cada salvamento); desmarcado, exige `endMonth`. |
+| description | String | Não | Máximo de 200 caracteres. |
+| createdBy / createdAt / updatedAt | String/data | Automático | — |
+
+Excluir o cadastro apaga as `finance_transactions` `previsto` do grupo (mantém as `realizado`). Tela: aba "Recorrências" do módulo Financeiro.
+
+### FinanceSettings (configurações do módulo financeiro)
+
+Coleção: `finance_settings` — um documento fixo por chave, não tem lista.
+
+**Doc `general`:**
+
+| Nome | Tipo | Obrigatório? | Especificações |
+| ---- | ---- | ------------ | --------------- |
+| defaultReceivableAccountId | String | Não | Conta usada nas Contas a Receber geradas automaticamente pelo contrato (MRR/TCV) de cada empresa. Sem essa conta configurada, essa geração fica pausada (o trigger só loga aviso). Tela: Configurações → Financeiro → Geral. |
+| updatedAt | data | Automático | — |
+
+**Doc `proLabore`:**
+
+| Nome | Tipo | Obrigatório? | Especificações |
+| ---- | ---- | ------------ | --------------- |
+| percentage (percentual) | número | Sim | 0 a 100. Aplicado sobre o lucro `realizado` do mês fechado (receitas − despesas, excluindo a própria categoria `proLabore`), nunca sobre valores `previsto`. |
+| accountId | String | Sim | Conta de onde sai o pró-labore. |
+| dueDay (dia de vencimento) | número | Sim | 1 a 31; a transação gerada vence nesse dia do mês seguinte ao fechado. |
+| updatedAt | data | Automático | — |
+
+Todo dia 1 às 3h (America/Sao_Paulo), um scheduler (`computeMonthlyProLabore`, em `functions-finance`) fecha o mês anterior e gera/atualiza uma única transação `saida`/`proLabore` (`groupId: "pro-labore-{AAAA-MM}"`) com o valor calculado — se o mês fechar com lucro zero ou negativo, nenhuma transação é gerada/mantida naquele mês. Tela: aba "Pró-labore" do módulo Financeiro.
 
 ### FacebookAdsIntegration (integração de Lead Ads do Facebook)
 

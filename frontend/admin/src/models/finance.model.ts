@@ -118,7 +118,7 @@ export interface Transaction {
   installmentTotal?: number;
   isRecurring?: boolean;
   externalId?: string;
-  origin: 'manual' | 'asaas' | 'contas';
+  origin: 'manual' | 'asaas' | 'contas' | 'auto';
   createdBy: string;
   createdAt: number;
   updatedAt: number;
@@ -231,4 +231,67 @@ export interface AsaasSettings {
 
 export interface SaveAsaasSettingsDTO {
   environment: IntegrationEnvironment;
+}
+
+export interface FinanceGeneralSettings {
+  /** Conta usada nas Contas a Receber geradas automaticamente a partir do contrato (MRR/TCV) de cada empresa. */
+  defaultReceivableAccountId?: string;
+  updatedAt?: number;
+}
+
+export interface SaveFinanceGeneralSettingsDTO {
+  defaultReceivableAccountId?: string;
+}
+
+export interface ProLaboreSettings {
+  /** Percentual (0-100) aplicado sobre o lucro realizado do mês fechado. */
+  percentage?: number;
+  accountId?: string;
+  dueDay?: number;
+  updatedAt?: number;
+}
+
+export interface SaveProLaboreSettingsDTO {
+  percentage: number;
+  accountId: string;
+  dueDay: number;
+}
+
+export interface FinanceRecurringAccount {
+  recurringAccountId: string;
+  type: TransactionType;
+  category: FinanceCategoryType;
+  subcategoryId?: string;
+  subcategoryName?: string;
+  companyId?: string;
+  companyName?: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  accountId: string;
+  accountName: string;
+  day: number;
+  startMonth: number;
+  endMonth?: number;
+  isRecurring: boolean;
+  description?: string;
+  createdBy: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SaveFinanceRecurringAccountDTO {
+  recurringAccountId?: string;
+  type: TransactionType;
+  category: FinanceCategoryType;
+  subcategoryId?: string;
+  companyId?: string;
+  companyName?: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  accountId: string;
+  day: number;
+  startMonth: number;
+  endMonth?: number;
+  isRecurring: boolean;
+  description?: string;
 }

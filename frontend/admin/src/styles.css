@@ -30,6 +30,8 @@
   --color-purple: var(--purple);
   --color-teal: var(--teal);
   --color-overlay: var(--overlay);
+  --color-chart-receita: var(--chart-receita);
+  --color-chart-despesa: var(--chart-despesa);
 
   /* Animations */
   --animate-slide-up: slide-up 300ms ease-out both;
@@ -66,6 +68,9 @@
   --purple: #8a2be2;
   --teal: #0d9488;
   --overlay: rgba(12, 12, 12, 0.74);
+  /* Par receita/despesa validado pro fundo de gráfico (ΔE CVD/contraste) — ver skill dataviz. */
+  --chart-receita: #1dbf73;
+  --chart-despesa: #e63946;
   --gradient: linear-gradient(
     120deg,
     #ff6a00 0%,
@@ -95,6 +100,9 @@
   --purple: #8a2be2;
   --teal: #0d9488;
   --overlay: rgba(12, 12, 12, 0.74);
+  /* Verde mais escuro que --success só pro fundo escuro do gráfico (falha na faixa de luminância do validador com o --success padrão). */
+  --chart-receita: #129150;
+  --chart-despesa: #e63946;
   --gradient: linear-gradient(
     120deg,
     #ff6a00 0%,
