@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { InfiniteScrollGrid } from 'frontend-shared/components/infinite-scroll-grid.component';
 import { formatCurrency } from 'frontend-shared/formatters/formatCurrency';
 import {
   PROPERTY_TYPE_LABELS,
@@ -25,30 +26,47 @@ interface RealEstateListProps {
   companyId: string;
   items: RealEstate[];
   emptyMessage?: string;
+  isLoading?: boolean;
+  hasNextPage?: boolean;
+  isFetchingNextPage?: boolean;
+  fetchNextPage?: () => void;
+  error?: unknown;
+  onRetry?: () => void;
 }
 
 export function RealEstateList({
   companyId,
   items,
   emptyMessage = 'Nenhum imóvel cadastrado ainda.',
+  isLoading,
+  hasNextPage,
+  isFetchingNextPage,
+  fetchNextPage,
+  error,
+  onRetry,
 }: RealEstateListProps) {
-  if (items.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16">
-        <MdOutlineApartment size={28} className="text-text-muted" />
-        <p className="text-[13px] text-text-muted">{emptyMessage}</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((item) => {
+    <InfiniteScrollGrid
+      items={items}
+      getItemId={(item) => item.realEstateId}
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      emptyState={
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16">
+          <MdOutlineApartment size={28} className="text-text-muted" />
+          <p className="text-[13px] text-text-muted">{emptyMessage}</p>
+        </div>
+      }
+      isLoading={isLoading}
+      hasNextPage={hasNextPage}
+      isFetchingNextPage={isFetchingNextPage}
+      fetchNextPage={fetchNextPage}
+      error={error}
+      onRetry={onRetry}
+      renderItem={(item) => {
         const price = item.salePrice ?? item.rentPrice;
 
         return (
           <Link
-            key={item.realEstateId}
             to="/company/$companyId/real-estate/$realEstateId"
             params={{ companyId, realEstateId: item.realEstateId }}
             className="flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-sm transition-colors hover:border-orange/40"
@@ -97,7 +115,7 @@ export function RealEstateList({
             </div>
           </Link>
         );
-      })}
-    </div>
+      }}
+    />
   );
 }

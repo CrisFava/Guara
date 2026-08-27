@@ -1,4 +1,5 @@
 import {
+  infiniteQueryOptions,
   queryOptions,
   useMutation,
   useQueryClient,
@@ -8,8 +9,11 @@ import type {
   SaveRealEstateDTO,
 } from 'frontend-shared/models/real-estate.model';
 
+import type { RealEstateListFilters } from '@/services/real-estate.service';
 import RealEstateService from '@/services/real-estate.service';
 import type { ImportRealEstateRow } from '@/utils/real-estate-spreadsheet';
+
+const REAL_ESTATE_PAGE_SIZE = 30;
 
 export const realEstateKeys = {
   all: ['real-estate'] as const,
@@ -17,10 +21,29 @@ export const realEstateKeys = {
     [...realEstateKeys.all, 'list', companyId] as const,
 };
 
+/** Lista completa — usada pela tela de detalhe (lookup no cache) e por qualquer outro lugar que precise do conjunto inteiro. */
 export const realEstateQueryOptions = (companyId: string) =>
   queryOptions({
     queryKey: realEstateKeys.list(companyId),
     queryFn: () => RealEstateService.listRealEstate(companyId),
+  });
+
+/** Página da listagem de imóveis (infinite scroll). */
+export const realEstateInfiniteQueryOptions = (
+  companyId: string,
+  filters: RealEstateListFilters,
+) =>
+  infiniteQueryOptions({
+    queryKey: [...realEstateKeys.list(companyId), 'infinite', filters] as const,
+    queryFn: ({ pageParam }) =>
+      RealEstateService.listRealEstatePage(companyId, {
+        cursor: pageParam,
+        limit: REAL_ESTATE_PAGE_SIZE,
+        filters,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 60_000,
   });
 
 export function useSaveRealEstateMutation(companyId: string) {
