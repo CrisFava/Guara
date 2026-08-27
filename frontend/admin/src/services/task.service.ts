@@ -6,13 +6,26 @@ import type {
   CreateClientTaskDTO,
   TaskUsage,
 } from 'frontend-shared/models/task.model';
+import type {
+  PaginatedRequestDTO,
+  PaginatedResponseDTO,
+} from 'frontend-shared/types/dtos/pagination.dto';
 import { functions, storage } from 'frontend-shared/utils/firebase.util';
+
+export interface DeliveriesListFilters {
+  companyIds?: string[];
+}
 
 export default class TaskService {
   private static listCallable = httpsCallable<void, Task[]>(
     functions,
     'listTasksHandler',
   );
+
+  private static listDeliveriesPageCallable = httpsCallable<
+    PaginatedRequestDTO<DeliveriesListFilters>,
+    PaginatedResponseDTO<Task>
+  >(functions, 'listDeliveriesPageHandler');
 
   private static getCallable = httpsCallable<{ taskId: string }, Task>(
     functions,
@@ -36,6 +49,13 @@ export default class TaskService {
 
   static async listTasks(): Promise<Task[]> {
     const r = await this.listCallable();
+    return r.data;
+  }
+
+  static async listDeliveriesPage(
+    params: PaginatedRequestDTO<DeliveriesListFilters>,
+  ): Promise<PaginatedResponseDTO<Task>> {
+    const r = await this.listDeliveriesPageCallable(params);
     return r.data;
   }
 

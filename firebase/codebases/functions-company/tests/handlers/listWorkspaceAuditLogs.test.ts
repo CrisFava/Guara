@@ -35,6 +35,7 @@ function createQueryChain(docs: any[]) {
   chain.collectionGroup = vi.fn(() => chain);
   chain.orderBy = vi.fn(() => chain);
   chain.limit = vi.fn(() => chain);
+  chain.startAfter = vi.fn(() => chain);
   chain.get = vi.fn(async () => snapshot);
   return chain;
 }
@@ -67,7 +68,7 @@ describe("listWorkspaceAuditLogsHandler", () => {
     const result = await listWorkspaceAuditLogsHandler(makeReq());
 
     expect(database.collectionGroup).toHaveBeenCalledWith("audits");
-    expect(result).toEqual([]);
+    expect(result).toEqual({ items: [], nextCursor: null });
   });
 
   it("queries collectionGroup across all companies when no companyIds are given", async () => {
@@ -79,9 +80,32 @@ describe("listWorkspaceAuditLogsHandler", () => {
     const result = await listWorkspaceAuditLogsHandler(makeReq());
 
     expect(database.collectionGroup).toHaveBeenCalledWith("audits");
-    expect(result).toEqual([
-      expect.objectContaining({ id: "audit-1", companyId: "company-1" }),
-    ]);
+    expect(result).toEqual({
+      items: [expect.objectContaining({ id: "audit-1", companyId: "company-1" })],
+      nextCursor: null,
+    });
+  });
+
+  it("sets nextCursor and calls startAfter on the following page (collectionGroup branch)", async () => {
+    const docs = Array.from({ length: 3 }, (_, i) =>
+      makeAuditDoc(`audit-${i}`, "company-1", {
+        createdAt: { toMillis: () => 3000 - i },
+      }),
+    );
+    const chain = createQueryChain(docs);
+    vi.mocked(database.collectionGroup).mockReturnValue(chain);
+
+    const first = await listWorkspaceAuditLogsHandler(makeReq({ limit: 2 }));
+    expect(first.items.map((r: any) => r.id)).toEqual(["audit-0", "audit-1"]);
+    expect(first.nextCursor).not.toBeNull();
+
+    await listWorkspaceAuditLogsHandler(
+      makeReq({ limit: 2, cursor: first.nextCursor }),
+    );
+    expect(chain.startAfter).toHaveBeenCalledWith(
+      expect.anything(),
+      "audit-1",
+    );
   });
 
   it("queries per-company and merges/sorts results by createdAt desc when companyIds are given", async () => {
@@ -110,10 +134,35 @@ describe("listWorkspaceAuditLogsHandler", () => {
     });
 
     const result = await listWorkspaceAuditLogsHandler(
-      makeReq({ companyIds: ["company-1", "company-2"] }),
+      makeReq({ filters: { companyIds: ["company-1", "company-2"] } }),
     );
 
     expect(database.collection).toHaveBeenCalledWith("companies");
-    expect(result.map((r: any) => r.id)).toEqual(["audit-new", "audit-old"]);
+    expect(result.items.map((r: any) => r.id)).toEqual([
+      "audit-new",
+      "audit-old",
+    ]);
+    expect(result.nextCursor).toBeNull();
+  });
+
+  it("paginates the merged companyIds array by offset when a cursor is given", async () => {
+    const docs = Array.from({ length: 3 }, (_, i) =>
+      makeAuditDoc(`audit-${i}`, "company-1", {
+        createdAt: { toMillis: () => 3000 - i },
+      }),
+    );
+    vi.mocked(database.collection).mockReturnValue(createQueryChain(docs));
+
+    const first = await listWorkspaceAuditLogsHandler(
+      makeReq({ filters: { companyIds: ["company-1"] }, limit: 2 }),
+    );
+    expect(first.items.map((r: any) => r.id)).toEqual(["audit-0", "audit-1"]);
+    expect(first.nextCursor).not.toBeNull();
+
+    const second = await listWorkspaceAuditLogsHandler(
+      makeReq({ filters: { companyIds: ["company-1"] }, limit: 2, cursor: first.nextCursor }),
+    );
+    expect(second.items.map((r: any) => r.id)).toEqual(["audit-2"]);
+    expect(second.nextCursor).toBeNull();
   });
 });

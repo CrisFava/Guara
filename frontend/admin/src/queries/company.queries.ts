@@ -66,10 +66,20 @@ export const auditLogsQueryOptions = (companyId: string) =>
     queryFn: () => CompanyService.listAuditLogs(companyId),
   });
 
-export const workspaceAuditLogsQueryOptions = (companyIds: string[]) =>
-  queryOptions({
+const WORKSPACE_AUDIT_LOGS_PAGE_SIZE = 50;
+
+export const workspaceAuditLogsInfiniteQueryOptions = (companyIds: string[]) =>
+  infiniteQueryOptions({
     queryKey: companyKeys.workspaceAuditLogs(companyIds),
-    queryFn: () => CompanyService.listWorkspaceAuditLogs(companyIds),
+    queryFn: ({ pageParam }) =>
+      CompanyService.listWorkspaceAuditLogsPage({
+        cursor: pageParam,
+        limit: WORKSPACE_AUDIT_LOGS_PAGE_SIZE,
+        filters: companyIds.length > 0 ? { companyIds } : undefined,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 60_000,
   });
 
 export const operationalRecordQueryOptions = (companyId: string) =>

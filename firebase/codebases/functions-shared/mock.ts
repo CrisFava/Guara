@@ -96,6 +96,15 @@ export const NotificationRepository = createProxyStub();
 // Plain constants/enums/schemas — real, side-effect-free source re-exports
 // ---------------------------------------------------------------------------
 
+// Pagination: pure functions (no Firestore/side effects), real behavior kept
+// so cursor round-trip tests exercise actual encode/decode logic.
+export {
+  encodeCursor,
+  decodeCursor,
+  paginateQuery,
+} from "./src/utils/pagination.util";
+export type { OrderByField } from "./src/utils/pagination.util";
+
 export { PROPERTY_TYPES } from "./src/domain/real-estate/propertyType.enum";
 export type { PropertyType } from "./src/domain/real-estate/propertyType.enum";
 export { PROPERTY_FEATURES } from "./src/domain/real-estate/propertyFeature.enum";

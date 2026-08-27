@@ -1,21 +1,43 @@
 import {
+  infiniteQueryOptions,
   queryOptions,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
 import type { SaveTaskDTO, Task } from 'frontend-shared/models/task.model';
 
+import type { DeliveriesListFilters } from '@/services/task.service';
 import TaskService from '@/services/task.service';
+
+const DELIVERIES_PAGE_SIZE = 30;
 
 export const taskKeys = {
   all: ['tasks'] as const,
   lists: () => [...taskKeys.all, 'list'] as const,
+  deliveries: () => [...taskKeys.all, 'deliveries'] as const,
 };
 
 export const tasksQueryOptions = () =>
   queryOptions({
     queryKey: taskKeys.lists(),
     queryFn: () => TaskService.listTasks(),
+  });
+
+/** "Entregas" (workspace/history) — tarefas aprovadas, paginadas. `tasksQueryOptions` acima (fetch completo) continua servindo o calendário e o dashboard. */
+export const deliveriesInfiniteQueryOptions = (
+  filters: DeliveriesListFilters,
+) =>
+  infiniteQueryOptions({
+    queryKey: [...taskKeys.deliveries(), filters] as const,
+    queryFn: ({ pageParam }) =>
+      TaskService.listDeliveriesPage({
+        cursor: pageParam,
+        limit: DELIVERIES_PAGE_SIZE,
+        filters,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 60_000,
   });
 
 interface UpdateStatusVars {

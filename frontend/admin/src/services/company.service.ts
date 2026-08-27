@@ -54,8 +54,8 @@ export default class CompanyService {
   >(functions, 'listAuditLogsHandler');
 
   private static listWorkspaceAuditLogsCallable = httpsCallable<
-    { companyIds?: string[]; limit?: number },
-    WorkspaceAuditLogModel[]
+    PaginatedRequestDTO<{ companyIds?: string[] }>,
+    PaginatedResponseDTO<WorkspaceAuditLogModel>
   >(functions, 'listWorkspaceAuditLogsHandler');
 
   private static getCompanyOperationalRecordCallable = httpsCallable<
@@ -98,12 +98,10 @@ export default class CompanyService {
     return result.data;
   }
 
-  static async listWorkspaceAuditLogs(
-    companyIds: string[],
-  ): Promise<WorkspaceAuditLogModel[]> {
-    const result = await this.listWorkspaceAuditLogsCallable(
-      companyIds.length > 0 ? { companyIds } : {},
-    );
+  static async listWorkspaceAuditLogsPage(
+    params: PaginatedRequestDTO<{ companyIds?: string[] }>,
+  ): Promise<PaginatedResponseDTO<WorkspaceAuditLogModel>> {
+    const result = await this.listWorkspaceAuditLogsCallable(params);
     return result.data;
   }
 

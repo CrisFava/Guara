@@ -1,21 +1,19 @@
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
-import { APPROVED_COLUMN_ID } from 'frontend-shared/models/admin-tasks-board.model';
 import type { AuditAction } from 'frontend-shared/models/audit.model';
 import { useMemo, useState } from 'react';
 
 import { AdminPageContainer } from '@/components/ui/page-container.component';
-import { Spinner } from '@/components/ui/spinner.component';
 import { ActivityTimeline } from '@/components/workspace/history/activity-timeline.component';
 import { DeliveriesList } from '@/components/workspace/history/deliveries-list.component';
 import { useWorkspaceFilter } from '@/hooks/use-workspace-filter.hook';
 import {
   companiesQueryOptions,
-  workspaceAuditLogsQueryOptions,
+  workspaceAuditLogsInfiniteQueryOptions,
 } from '@/queries/company.queries';
 import { taskCategoriesQueryOptions } from '@/queries/task-category.queries';
-import { tasksQueryOptions } from '@/queries/task.queries';
+import { deliveriesInfiniteQueryOptions } from '@/queries/task.queries';
 
 type HistoryView = 'activity' | 'deliveries';
 type ActivityKind = 'all' | 'tasks' | 'members';
@@ -45,7 +43,6 @@ export const Route = createFileRoute('/_private/workspace/history')({
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(companiesQueryOptions()),
-      context.queryClient.ensureQueryData(tasksQueryOptions()),
       context.queryClient.ensureQueryData({
         ...taskCategoriesQueryOptions(),
         revalidateIfStale: true,
@@ -58,45 +55,54 @@ function WorkspaceHistory() {
   const { selectedCompanyIds, isSingleClient, singleClient } =
     useWorkspaceFilter();
   const { data: companies } = useSuspenseQuery(companiesQueryOptions());
-  const {
-    data: tasks,
-    isFetching: isFetchingTasks,
-    refetch: refetchTasks,
-  } = useSuspenseQuery(tasksQueryOptions());
   const { data: categories } = useSuspenseQuery(taskCategoriesQueryOptions());
 
   const categoryMap = Object.fromEntries(
     categories.map((c) => [c.categoryId, c]),
   );
+  const companyMap = Object.fromEntries(companies.map((c) => [c.companyId, c]));
 
   const [view, setView] = useState<HistoryView>('activity');
   const [kind, setKind] = useState<ActivityKind>('all');
 
   const {
-    data: logs = [],
-    isLoading: isLoadingLogs,
+    data: logsData,
+    isPending: isLoadingLogs,
     isFetching: isFetchingLogs,
+    isFetchingNextPage: isFetchingNextLogs,
+    hasNextPage: hasNextLogs,
+    fetchNextPage: fetchNextLogs,
+    error: logsError,
     refetch: refetchLogs,
-  } = useQuery(workspaceAuditLogsQueryOptions(selectedCompanyIds));
+  } = useInfiniteQuery(workspaceAuditLogsInfiniteQueryOptions(selectedCompanyIds));
 
-  const companyMap = Object.fromEntries(companies.map((c) => [c.companyId, c]));
+  const {
+    data: deliveriesData,
+    isPending: isLoadingDeliveries,
+    isFetching: isFetchingDeliveries,
+    isFetchingNextPage: isFetchingNextDeliveries,
+    hasNextPage: hasNextDeliveries,
+    fetchNextPage: fetchNextDeliveries,
+    error: deliveriesError,
+    refetch: refetchDeliveries,
+  } = useInfiniteQuery(
+    deliveriesInfiniteQueryOptions({
+      companyIds: selectedCompanyIds.length > 0 ? selectedCompanyIds : undefined,
+    }),
+  );
+
+  const logs = useMemo(
+    () => logsData?.pages.flatMap((page) => page.items) ?? [],
+    [logsData],
+  );
+  const deliveredTasks = useMemo(
+    () => deliveriesData?.pages.flatMap((page) => page.items) ?? [],
+    [deliveriesData],
+  );
 
   const filteredLogs = useMemo(
     () => logs.filter((log) => matchesKind(log.action, kind)),
     [logs, kind],
-  );
-
-  const deliveredTasks = useMemo(
-    () =>
-      tasks
-        .filter(
-          (t) =>
-            t.status === APPROVED_COLUMN_ID &&
-            (selectedCompanyIds.length === 0 ||
-              selectedCompanyIds.includes(t.companyId)),
-        )
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [tasks, selectedCompanyIds],
   );
 
   const subheading = isSingleClient
@@ -135,9 +141,12 @@ function WorkspaceHistory() {
           <RefreshButton
             onRefresh={() => {
               refetchLogs();
-              refetchTasks();
+              refetchDeliveries();
             }}
-            isRefreshing={isFetchingLogs || isFetchingTasks}
+            isRefreshing={
+              (isFetchingLogs && !isFetchingNextLogs) ||
+              (isFetchingDeliveries && !isFetchingNextDeliveries)
+            }
           />
         </div>
       </div>
@@ -161,19 +170,28 @@ function WorkspaceHistory() {
             ))}
           </div>
 
-          {isLoadingLogs ? (
-            <div className="flex items-center justify-center py-16">
-              <Spinner size={20} />
-            </div>
-          ) : (
-            <ActivityTimeline logs={filteredLogs} companyMap={companyMap} />
-          )}
+          <ActivityTimeline
+            logs={filteredLogs}
+            companyMap={companyMap}
+            isLoading={isLoadingLogs}
+            hasNextPage={hasNextLogs}
+            isFetchingNextPage={isFetchingNextLogs}
+            fetchNextPage={fetchNextLogs}
+            error={logsError}
+            onRetry={() => refetchLogs()}
+          />
         </>
       ) : (
         <DeliveriesList
           tasks={deliveredTasks}
           companyMap={companyMap}
           categoryMap={categoryMap}
+          isLoading={isLoadingDeliveries}
+          hasNextPage={hasNextDeliveries}
+          isFetchingNextPage={isFetchingNextDeliveries}
+          fetchNextPage={fetchNextDeliveries}
+          error={deliveriesError}
+          onRetry={() => refetchDeliveries()}
         />
       )}
     </AdminPageContainer>

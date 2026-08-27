@@ -5,6 +5,7 @@ setGlobalOptions({ maxInstances: 10, minInstances: 0 });
 export * from "./handlers/saveTask";
 export * from "./handlers/updateTaskStatus";
 export * from "./handlers/listTasks";
+export * from "./handlers/listDeliveriesPage";
 export * from "./handlers/getTask";
 export * from "./handlers/deleteTask";
 export * from "./handlers/createClientTask";
