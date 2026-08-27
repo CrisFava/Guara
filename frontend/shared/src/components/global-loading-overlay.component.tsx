@@ -1,13 +1,21 @@
 import { useIsFetching } from '@tanstack/react-query';
 import { FaSpinner } from 'react-icons/fa';
 
-// Cobre a rota inteira sempre que algum dado estiver sendo baixado — do
-// perfil do usuário (queries que rodam no root) aos dados específicos da
-// página atual — já que tudo isso passa por queries do React Query.
-export function GlobalLoadingOverlay() {
-  const isFetching = useIsFetching();
+import { useAuth } from '../contexts/auth.context';
 
-  if (!isFetching) {return null;}
+// Tela cheia reservada pro bootstrap de sessão (carregar o perfil do
+// usuário) e pro dashboard — as demais listas mostram loading inline via
+// InfiniteScrollList/InfiniteScrollGrid, não este overlay. Uma query opta
+// por disparar este overlay marcando `meta: { globalLoader: true }` (mesmo
+// padrão de `meta.silentOnUnauthenticated` em queryClient.util.ts).
+export function GlobalLoadingOverlay() {
+  const { isLoadingProfile } = useAuth();
+  const isDashboardFetching =
+    useIsFetching({
+      predicate: (query) => query.meta?.globalLoader === true,
+    }) > 0;
+
+  if (!isLoadingProfile && !isDashboardFetching) {return null;}
 
   return (
     <div

@@ -8,9 +8,12 @@ export { requireAccess } from "./utils/requireAccess.util";
 export { requireCompanyAccess } from "./utils/requireCompanyAccess.util";
 export { getAuthenticatedUser } from "./utils/getAuthenticatedUser.util";
 export { auth, database, bucket } from "./utils/firebase";
+export { encodeCursor, decodeCursor, paginateQuery } from "./utils/pagination.util";
+export type { OrderByField } from "./utils/pagination.util";
 
 // types
 export type { UserAccessLevel } from "./types/accessLevel.type";
+export type { PaginatedRequest, PaginatedResponse } from "./types/pagination.type";
 
 // enums
 export { AuditAction } from "./enums/auditAction.enum";

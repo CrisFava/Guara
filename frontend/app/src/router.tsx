@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createRouter as createTanStackRouter } from '@tanstack/react-router';
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
+import { RoutePending } from 'frontend-shared/components/route-pending.component';
 import type { CustomClaims } from 'frontend-shared/types/custom-claims.type';
 import { createQueryClient } from 'frontend-shared/utils/queryClient.util';
 
@@ -18,6 +19,7 @@ export function getRouter() {
     routeTree,
     scrollRestoration: true,
     defaultPreload: false,
+    defaultPendingComponent: RoutePending,
     context: {
       sessionUser: null,
       queryClient,
