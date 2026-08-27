@@ -1,4 +1,5 @@
 import {
+  infiniteQueryOptions,
   queryOptions,
   useMutation,
   useQueryClient,
@@ -13,7 +14,10 @@ import type {
   SaveProLaboreSettingsDTO,
   SaveTransactionDTO,
 } from '@/models/finance.model';
+import type { TransactionListFilters } from '@/services/finance.service';
 import FinanceService from '@/services/finance.service';
+
+const TRANSACTIONS_PAGE_SIZE = 30;
 
 export const financeKeys = {
   transactions: ['finance-transactions'] as const,
@@ -29,6 +33,26 @@ export const transactionsQueryOptions = () =>
   queryOptions({
     queryKey: financeKeys.transactions,
     queryFn: () => FinanceService.listTransactions(),
+  });
+
+/**
+ * Página da aba "Lançamentos"/Pró-labore. Contas a Pagar/Receber continua em
+ * `transactionsQueryOptions` (fetch completo) — ver TransactionRepository.listPage.
+ */
+export const transactionsInfiniteQueryOptions = (
+  filters: TransactionListFilters,
+) =>
+  infiniteQueryOptions({
+    queryKey: [...financeKeys.transactions, 'infinite', filters] as const,
+    queryFn: ({ pageParam }) =>
+      FinanceService.listTransactionsPage({
+        cursor: pageParam,
+        limit: TRANSACTIONS_PAGE_SIZE,
+        filters,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 60_000,
   });
 
 export const financeSubcategoriesQueryOptions = () =>

@@ -1,9 +1,62 @@
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/https";
 
-import { database } from "functions-shared";
-import { TransactionDocument } from "../types/transaction.document";
+import {
+  database,
+  decodeCursor,
+  encodeCursor,
+  paginateQuery,
+  type OrderByField,
+  type PaginatedRequest,
+  type PaginatedResponse,
+} from "functions-shared";
+import { FinanceCategoryType } from "../types/category.type";
+import {
+  TransactionDocument,
+  TransactionStatus,
+  TransactionType,
+} from "../types/transaction.document";
 import { TransactionDTO } from "../types/transaction.dto";
+
+/** Só pra casar a busca livre com os rótulos que o usuário vê na tela (o backend não tem o dicionário de labels do frontend). */
+const CATEGORY_SEARCH_LABELS: Record<FinanceCategoryType, string> = {
+  receitaRecorrente: "receita recorrente",
+  receitaPontual: "receita pontual",
+  receitaVariavel: "receita variável",
+  custo: "custos",
+  despesa: "despesas",
+  proLabore: "pró-labore",
+  imposto: "impostos",
+};
+
+export interface TransactionListFilters {
+  type?: TransactionType;
+  category?: FinanceCategoryType;
+  /** "atrasado" não é um valor gravado — vira `status=="previsto" && dueDate<now` na query. */
+  status?: TransactionStatus | "atrasado";
+  /** Recorte por `accrualDate`, em millis (`[periodStart, periodEnd)`). */
+  periodStart?: number;
+  periodEnd?: number;
+  search?: string;
+}
+
+/** `status` widened pra incluir "atrasado", que só existe como valor derivado na resposta (nunca gravado). */
+type TransactionPageDTO = Omit<TransactionDTO, "status"> & {
+  status: TransactionStatus | "atrasado";
+};
+
+function deriveStatus(data: TransactionDocument): TransactionStatus | "atrasado" {
+  return data.status === "previsto" && data.dueDate.toMillis() < Date.now()
+    ? "atrasado"
+    : data.status;
+}
+
+function toPageDTO(
+  doc: FirebaseFirestore.QueryDocumentSnapshot,
+): TransactionPageDTO {
+  const data = doc.data() as TransactionDocument;
+  return { ...toDTO(doc.id, data), status: deriveStatus(data) };
+}
 
 function toDTO(id: string, data: TransactionDocument): TransactionDTO {
   return {
@@ -110,6 +163,80 @@ export class TransactionRepository {
     return snap.docs.map((doc) =>
       toDTO(doc.id, doc.data() as TransactionDocument),
     );
+  }
+
+  /**
+   * Página da view "Lançamentos"/Pró-labore (não usada por Contas a Pagar/Receber,
+   * que mantém o fetch completo — período recorta previsto/realizado, mas
+   * "atrasado" sempre aparece, uma união que uma única query Firestore não
+   * expressa). `status: "atrasado"` e `status: "previsto"` viram um recorte
+   * real sobre `dueDate`; sem `filters.search`, pagina por cursor de verdade;
+   * com busca, filtra em memória (mesma limitação de substring documentada
+   * em `CompanyRepository.listPage`) e pagina por offset.
+   */
+  static async listPage(
+    params: PaginatedRequest<TransactionListFilters>,
+  ): Promise<PaginatedResponse<TransactionPageDTO>> {
+    const { cursor, limit, filters } = params;
+
+    let query: FirebaseFirestore.Query = this.col;
+    if (filters?.type) {
+      query = query.where("type", "==", filters.type);
+    }
+    if (filters?.category) {
+      query = query.where("category", "==", filters.category);
+    }
+    if (filters?.status === "atrasado") {
+      query = query
+        .where("status", "==", "previsto")
+        .where("dueDate", "<", Timestamp.fromMillis(Date.now()));
+    } else if (filters?.status === "previsto") {
+      query = query
+        .where("status", "==", "previsto")
+        .where("dueDate", ">=", Timestamp.fromMillis(Date.now()));
+    } else if (filters?.status === "realizado") {
+      query = query.where("status", "==", "realizado");
+    }
+    if (filters?.periodStart !== undefined && filters?.periodEnd !== undefined) {
+      query = query
+        .where("accrualDate", ">=", Timestamp.fromMillis(filters.periodStart))
+        .where("accrualDate", "<", Timestamp.fromMillis(filters.periodEnd));
+    }
+
+    const search = filters?.search?.trim().toLowerCase();
+
+    if (!search) {
+      const orderBy: OrderByField[] = [
+        { field: "accrualDate", direction: "desc", type: "timestamp" },
+        { field: "__name__", direction: "desc", type: "docId" },
+      ];
+      return paginateQuery({ query, orderBy, cursor, limit, mapDoc: toPageDTO });
+    }
+
+    const snap = await query.get();
+    const matches = snap.docs.filter((doc) => {
+      const data = doc.data() as TransactionDocument;
+      return (
+        data.companyName?.toLowerCase().includes(search) ||
+        CATEGORY_SEARCH_LABELS[data.category].includes(search) ||
+        data.subcategoryName?.toLowerCase().includes(search) ||
+        data.description?.toLowerCase().includes(search)
+      );
+    });
+    matches.sort(
+      (a, b) =>
+        (b.data() as TransactionDocument).accrualDate.toMillis() -
+        (a.data() as TransactionDocument).accrualDate.toMillis(),
+    );
+
+    const offset = cursor ? (decodeCursor(cursor)[0] as number) : 0;
+    const effectiveLimit = Math.min(Math.max(limit, 1), 100);
+    const page = matches.slice(offset, offset + effectiveLimit);
+    const nextOffset = offset + effectiveLimit;
+    const nextCursor =
+      nextOffset < matches.length ? encodeCursor([nextOffset]) : null;
+
+    return { items: page.map(toPageDTO), nextCursor };
   }
 
   /** All transactions sharing a `groupId` (parcelamento/recorrência/contrato/cadastro). */

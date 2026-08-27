@@ -1,10 +1,15 @@
 import { httpsCallable } from 'firebase/functions';
+import type {
+  PaginatedRequestDTO,
+  PaginatedResponseDTO,
+} from 'frontend-shared/types/dtos/pagination.dto';
 import { functions } from 'frontend-shared/utils/firebase.util';
 
 import type {
   AsaasSettings,
   CompanyContractSummary,
   FinanceAccount,
+  FinanceCategoryType,
   FinanceGeneralSettings,
   FinanceRecurringAccount,
   FinanceSubcategory,
@@ -17,6 +22,8 @@ import type {
   SaveProLaboreSettingsDTO,
   SaveTransactionDTO,
   Transaction,
+  TransactionStatus,
+  TransactionType,
 } from '@/models/finance.model';
 
 function withDerivedStatus(transaction: Transaction): Transaction {
@@ -26,11 +33,25 @@ function withDerivedStatus(transaction: Transaction): Transaction {
   return transaction;
 }
 
+export interface TransactionListFilters {
+  type?: TransactionType;
+  category?: FinanceCategoryType;
+  status?: TransactionStatus;
+  periodStart?: number;
+  periodEnd?: number;
+  search?: string;
+}
+
 export default class FinanceService {
   private static listTransactionsCallable = httpsCallable<void, Transaction[]>(
     functions,
     'listTransactionsHandler',
   );
+
+  private static listTransactionsPageCallable = httpsCallable<
+    PaginatedRequestDTO<TransactionListFilters>,
+    PaginatedResponseDTO<Transaction>
+  >(functions, 'listTransactionsPageHandler');
 
   private static saveTransactionCallable = httpsCallable<
     SaveTransactionDTO,
@@ -135,6 +156,14 @@ export default class FinanceService {
   static async listTransactions(): Promise<Transaction[]> {
     const r = await this.listTransactionsCallable();
     return r.data.map(withDerivedStatus);
+  }
+
+  /** `status` já vem derivado do backend (ver TransactionRepository.listPage) — não precisa de `withDerivedStatus`. */
+  static async listTransactionsPage(
+    params: PaginatedRequestDTO<TransactionListFilters>,
+  ): Promise<PaginatedResponseDTO<Transaction>> {
+    const r = await this.listTransactionsPageCallable(params);
+    return r.data;
   }
 
   static async saveTransaction(

@@ -1,38 +1,30 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
+import type { InfiniteScrollListColumn } from 'frontend-shared/components/infinite-scroll-list.component';
+import { InfiniteScrollList } from 'frontend-shared/components/infinite-scroll-list.component';
 import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { formatCurrency } from 'frontend-shared/formatters/formatCurrency';
 import {
   formatDateShort,
   formatMonthYear,
 } from 'frontend-shared/formatters/formatDate';
-import {
-  formatCompetencia,
-  fromDateInput,
-  parseCompetencia,
-  toDateInput,
-} from 'frontend-shared/utils/date.util';
-import { useMemo, useRef, useState } from 'react';
+import { useDebouncedValue } from 'frontend-shared/hooks/use-debounced-value.hook';
+import { useMemo, useState } from 'react';
 import { MdAdd, MdDeleteOutline, MdEdit } from 'react-icons/md';
-import { toast } from 'react-toastify';
 
 import { CreateAccountModal } from '@/components/finances/create-account-modal.component';
-import type {
-  DraftTransaction,
-  TransactionFieldName,
-  TransactionFieldRefs,
-} from '@/components/finances/editable-transaction-row.component';
-import {
-  EditableTransactionRow,
-  isDraftTransactionDirty,
-  toDraftTransaction,
-} from '@/components/finances/editable-transaction-row.component';
+import type { TransactionFieldName } from '@/components/finances/editable-transaction-row.component';
+import { EditableTransactionRow } from '@/components/finances/editable-transaction-row.component';
 import type { PeriodValue } from '@/components/finances/period-filter.component';
 import {
   currentMonthPeriod,
+  getPeriodRange,
   isWithinPeriod,
   PeriodFilter,
 } from '@/components/finances/period-filter.component';
-import { EMPTY_RECURRENCE } from '@/components/finances/recurrence-select.component';
+import {
+  NEW_ROW_ID,
+  useTransactionEditing,
+} from '@/components/finances/use-transaction-editing.hook';
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
 import { UnsavedChangesModal } from '@/components/settings/unsaved-changes-modal.component';
 import { Badge } from '@/components/ui/badge.component';
@@ -48,7 +40,6 @@ import {
 } from '@/models/finance.model';
 import type {
   FinanceCategoryType,
-  PaymentMethod,
   Transaction,
   TransactionStatus,
   TransactionType,
@@ -57,13 +48,9 @@ import { companiesQueryOptions } from '@/queries/company.queries';
 import {
   financeAccountsQueryOptions,
   financeSubcategoriesQueryOptions,
+  transactionsInfiniteQueryOptions,
   transactionsQueryOptions,
-  useDeleteTransactionMutation,
-  useMarkTransactionPaidMutation,
-  useSaveTransactionMutation,
-  useUnmarkTransactionPaidMutation,
 } from '@/queries/finance.queries';
-
 
 const STATUS_BADGE_VARIANT: Record<
   TransactionStatus,
@@ -80,38 +67,161 @@ function installmentLabel(t: Transaction): string {
     : '—';
 }
 
-const NEW_ROW_ID = '__new__';
+const COLUMN_HEADERS = [
+  '',
+  'Vencimento',
+  'Data do pagamento',
+  'Competência',
+  'Tipo',
+  'Status',
+  'Categoria',
+  'Subcategoria',
+  'Descrição',
+  'Cliente / Projeto',
+  'Valor',
+  'Forma de pagamento',
+  'Parcela N°',
+  'Conta',
+];
 
-function emptyDraft(defaultType: TransactionType = 'saida'): DraftTransaction {
-  return {
-    transactionId: NEW_ROW_ID,
-    dueDate: toDateInput(Date.now()),
-    paidDate: '',
-    accrualDate: formatCompetencia(Date.now()),
-    type: defaultType,
-    status: 'previsto',
-    category: '',
-    subcategoryId: '',
-    description: '',
-    companyId: '',
-    companyLabel: '',
-    amount: '',
-    paymentMethod: '',
-    installmentIndexText: '',
-    accountId: '',
-    recurrence: EMPTY_RECURRENCE,
-  };
+interface TransactionRowProps {
+  t: Transaction;
+  isAnyRowEditing: boolean;
+  startEdit: (t: Transaction, field?: TransactionFieldName) => void;
+  onDeleteClick: (t: Transaction) => void;
 }
 
-/** Depois de criar um lançamento, a próxima linha nova herda tipo/competência/forma de
- * pagamento/conta do anterior — normalmente se repetem num lote de lançamentos seguidos. */
-function nextDraftAfterCreate(prev: DraftTransaction): DraftTransaction {
-  return {
-    ...emptyDraft(prev.type),
-    accrualDate: prev.accrualDate,
-    paymentMethod: prev.paymentMethod,
-    accountId: prev.accountId,
-  };
+/** Linha de visualização (não-edição) de um lançamento — clicar numa célula entra em edição naquele campo. */
+function TransactionRow({
+  t,
+  isAnyRowEditing,
+  startEdit,
+  onDeleteClick,
+}: TransactionRowProps) {
+  return (
+    <tr className="group border-b border-border last:border-0 transition-colors hover:bg-bg/60">
+      <td className="whitespace-nowrap px-2 py-2.5">
+        {!isAnyRowEditing && (
+          <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+            <button
+              type="button"
+              title="Editar"
+              onClick={() => startEdit(t)}
+              className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-orange/10 hover:text-orange"
+            >
+              <MdEdit size={14} />
+            </button>
+            <button
+              type="button"
+              title="Excluir"
+              onClick={() => onDeleteClick(t)}
+              className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-danger/10 hover:text-danger"
+            >
+              <MdDeleteOutline size={14} />
+            </button>
+          </div>
+        )}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'dueDate')}
+        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
+      >
+        {formatDateShort(t.dueDate)}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'paidDate')}
+        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
+      >
+        {t.paidDate ? formatDateShort(t.paidDate) : '—'}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'accrualDate')}
+        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
+      >
+        {formatMonthYear(t.accrualDate)}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'type')}
+        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
+      >
+        {TRANSACTION_TYPE_LABELS[t.type]}
+      </td>
+      <td onClick={() => startEdit(t, 'status')} className="cursor-pointer px-4 py-2.5">
+        <div className="flex items-center gap-1.5">
+          <Badge variant={STATUS_BADGE_VARIANT[t.status]}>
+            {TRANSACTION_STATUS_LABELS[t.status]}
+          </Badge>
+          {t.origin === 'contas' && (
+            <span title="Criado via Contas a Pagar/Receber">
+              <Badge variant="default">Contas</Badge>
+            </span>
+          )}
+          {t.origin === 'auto' && (
+            <span title="Gerado automaticamente (contrato, cadastro recorrente ou pró-labore)">
+              <Badge variant="teal">Auto</Badge>
+            </span>
+          )}
+          {t.origin === 'asaas' && (
+            <span title="Sincronizado da integração Asaas">
+              <Badge variant="purple">Asaas</Badge>
+            </span>
+          )}
+        </div>
+      </td>
+      <td
+        onClick={() => startEdit(t, 'category')}
+        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text"
+      >
+        {FINANCE_CATEGORY_TYPE_LABELS[t.category]}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'subcategory')}
+        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
+      >
+        {t.subcategoryName ?? '—'}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'description')}
+        className="cursor-pointer px-4 py-2.5 text-text-sub"
+      >
+        {t.description ?? '—'}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'company')}
+        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
+      >
+        {t.companyName ?? '—'}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'amount')}
+        className={[
+          'cursor-pointer whitespace-nowrap px-4 py-2.5 font-semibold',
+          t.type === 'entrada' ? 'text-success' : 'text-danger',
+        ].join(' ')}
+      >
+        {t.type === 'entrada' ? '+ ' : '- '}
+        {formatCurrency(t.amount)}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'paymentMethod')}
+        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
+      >
+        {PAYMENT_METHOD_LABELS[t.paymentMethod]}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'installmentIndex')}
+        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
+      >
+        {installmentLabel(t)}
+      </td>
+      <td
+        onClick={() => startEdit(t, 'account')}
+        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
+      >
+        {t.accountName}
+      </td>
+    </tr>
+  );
 }
 
 interface Props {
@@ -129,12 +239,27 @@ interface Props {
   pendingOnly?: boolean;
 }
 
-export function FinanceTransactionsTab({
+/**
+ * Dispatcher: `pendingOnly` decide entre a visão de fetch completo (Contas a
+ * Pagar/Receber — "atrasado sempre aparece independente do período" é uma
+ * união de predicados que não paginamos) e a visão paginada por cursor
+ * (Lançamentos/Pró-labore). Um componente por visão porque cada uma chama um
+ * hook de dados diferente (`useSuspenseQuery` vs `useInfiniteQuery`) — não dá
+ * pra alternar hooks dentro do mesmo componente.
+ */
+export function FinanceTransactionsTab(props: Props = {}) {
+  return props.pendingOnly ? (
+    <PendingTransactionsTab {...props} />
+  ) : (
+    <PaginatedTransactionsTab {...props} />
+  );
+}
+
+function PendingTransactionsTab({
   title,
   presetType,
   presetCategory,
-  pendingOnly,
-}: Props = {}) {
+}: Props) {
   const {
     data: transactions,
     isFetching: isFetchingTransactions,
@@ -146,11 +271,6 @@ export function FinanceTransactionsTab({
   );
   const { data: accounts } = useSuspenseQuery(financeAccountsQueryOptions());
 
-  const saveTransaction = useSaveTransactionMutation();
-  const markTransactionPaid = useMarkTransactionPaidMutation();
-  const unmarkTransactionPaid = useUnmarkTransactionPaidMutation();
-  const deleteTransaction = useDeleteTransactionMutation();
-
   const [filterType, setFilterType] = useState<'' | TransactionType>(
     presetType ?? '',
   );
@@ -160,6 +280,7 @@ export function FinanceTransactionsTab({
   >('');
   const [period, setPeriod] = useState<PeriodValue>(currentMonthPeriod());
   const [search, setSearch] = useState('');
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   const categoryOptions = presetType
     ? TRANSACTION_TYPE_CATEGORY_TYPES[presetType]
@@ -167,16 +288,14 @@ export function FinanceTransactionsTab({
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    // Contas a Pagar/Receber: atrasado sempre aparece, período só recorta previsto/realizado —
-    // um item vencido não deve sumir só porque a janela mudou de mês.
+    // Atrasado sempre aparece, período só recorta previsto/realizado — um
+    // item vencido não deve sumir só porque a janela mudou de mês.
     const inPeriod = (t: Transaction) =>
-      pendingOnly
-        ? t.status === 'atrasado' || isWithinPeriod(t.dueDate, period)
-        : isWithinPeriod(t.accrualDate, period);
+      t.status === 'atrasado' || isWithinPeriod(t.dueDate, period);
     const result = transactions
       .filter((t) => !presetType || t.type === presetType)
       .filter((t) => !presetCategory || t.category === presetCategory)
-      .filter((t) => !pendingOnly || t.status !== 'realizado')
+      .filter((t) => t.status !== 'realizado')
       .filter((t) => !filterType || t.type === filterType)
       .filter((t) => !filterStatus || t.status === filterStatus)
       .filter((t) => !filterCategory || t.category === filterCategory)
@@ -191,14 +310,11 @@ export function FinanceTransactionsTab({
           t.subcategoryName?.toLowerCase().includes(term) ||
           t.description?.toLowerCase().includes(term),
       );
-    return pendingOnly
-      ? [...result].sort((a, b) => a.dueDate - b.dueDate)
-      : result;
+    return [...result].sort((a, b) => a.dueDate - b.dueDate);
   }, [
     transactions,
     presetType,
     presetCategory,
-    pendingOnly,
     filterType,
     filterStatus,
     filterCategory,
@@ -207,9 +323,6 @@ export function FinanceTransactionsTab({
   ]);
 
   const summary = useMemo(() => {
-    if (!pendingOnly) {
-      return null;
-    }
     const overdue = filtered.filter((t) => t.status === 'atrasado');
     const upcoming = filtered.filter((t) => t.status === 'previsto');
     const sum = (list: Transaction[]) =>
@@ -219,306 +332,72 @@ export function FinanceTransactionsTab({
       overdue: { count: overdue.length, total: sum(overdue) },
       upcoming: { count: upcoming.length, total: sum(upcoming) },
     };
-  }, [filtered, pendingOnly]);
+  }, [filtered]);
 
-  // --- Edição inline (uma linha por vez) ---
-
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<DraftTransaction | null>(null);
-  const [newRowSeq, setNewRowSeq] = useState(0);
-  const [newRowBaseline, setNewRowBaseline] = useState<DraftTransaction>(
-    emptyDraft(presetType),
-  );
-  const [focusField, setFocusField] = useState<
-    TransactionFieldName | undefined
-  >();
-  const [fieldErrors, setFieldErrors] = useState<
-    Partial<Record<TransactionFieldName, string>>
-  >({});
-  const fieldRefs = useRef<TransactionFieldRefs>({});
-  const [isSaving, setIsSaving] = useState(false);
-  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
-  const [deletingTransaction, setDeletingTransaction] =
-    useState<Transaction | null>(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-
-  const startAdd = () => {
-    const base = emptyDraft(presetType);
-    setEditingId(NEW_ROW_ID);
-    setNewRowBaseline(base);
-    setDraft(base);
-    setFocusField(undefined);
-    setFieldErrors({});
-    setNewRowSeq((s) => s + 1);
-  };
-
-  const startEdit = (t: Transaction, field?: TransactionFieldName) => {
-    setEditingId(t.transactionId);
-    setDraft(toDraftTransaction(t));
-    setFocusField(field);
-    setFieldErrors({});
-  };
-
-  const clearEditing = () => {
-    setEditingId(null);
-    setDraft(null);
-    setShowDiscardConfirm(false);
-    setFieldErrors({});
-  };
-
-  const requestCancel = () => {
-    if (
-      editingId === NEW_ROW_ID &&
-      draft &&
-      isDraftTransactionDirty(draft, newRowBaseline)
-    ) {
-      setShowDiscardConfirm(true);
-      return;
-    }
-    clearEditing();
-  };
-
-  const updateDraft = (patch: Partial<DraftTransaction>) => {
-    setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
-    if (Object.keys(fieldErrors).length > 0) {
-      setFieldErrors((prev) => {
-        const next = { ...prev };
-        if ('category' in patch) {
-          delete next.category;
-        }
-        if ('paymentMethod' in patch) {
-          delete next.paymentMethod;
-        }
-        if ('accountId' in patch) {
-          delete next.account;
-        }
-        if ('amount' in patch) {
-          delete next.amount;
-        }
-        if ('accrualDate' in patch) {
-          delete next.accrualDate;
-        }
-        if ('dueDate' in patch) {
-          delete next.dueDate;
-        }
-        return next;
-      });
-    }
-  };
-
-  const handleSave = async () => {
-    if (!draft || !editingId) {
-      return;
-    }
-
-    const accrualDate = parseCompetencia(draft.accrualDate);
-    const errors: Partial<Record<TransactionFieldName, string>> = {};
-    if (!accrualDate) {
-      errors.accrualDate = 'Competência inválida';
-    }
-    if (!draft.category) {
-      errors.category = 'Obrigatório';
-    }
-    if (!draft.amount) {
-      errors.amount = 'Obrigatório';
-    }
-    if (!draft.paymentMethod) {
-      errors.paymentMethod = 'Obrigatório';
-    }
-    if (!draft.accountId) {
-      errors.account = 'Obrigatório';
-    }
-    if (!draft.dueDate) {
-      errors.dueDate = 'Obrigatório';
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      const focusOrder: TransactionFieldName[] = [
-        'dueDate',
-        'accrualDate',
-        'category',
-        'amount',
-        'paymentMethod',
-        'account',
-      ];
-      const firstInvalid = focusOrder.find((f) => errors[f]);
-      if (firstInvalid) {
-        fieldRefs.current[firstInvalid]?.focus();
-      }
-      return;
-    }
-    if (!accrualDate) {
-      return;
-    }
-    setFieldErrors({});
-
-    const matchedCompany = companies.find(
-      (c) =>
-        c.displayName.trim().toLowerCase() ===
-        draft.companyLabel.trim().toLowerCase(),
-    );
-
-    if (
-      editingId === NEW_ROW_ID &&
-      draft.recurrence.mode === 'parcelado' &&
-      !draft.recurrence.installmentsText
-    ) {
-      toast.error('Informe o número de parcelas.');
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      if (editingId === NEW_ROW_ID) {
-        const created = await saveTransaction.mutateAsync({
-          type: draft.type,
-          category: draft.category as FinanceCategoryType,
-          subcategoryId: draft.subcategoryId || undefined,
-          companyId: matchedCompany?.companyId,
-          companyName: matchedCompany
-            ? undefined
-            : draft.companyLabel.trim() || undefined,
-          amount: Number(draft.amount),
-          paymentMethod: draft.paymentMethod as PaymentMethod,
-          accountId: draft.accountId,
-          dueDate: fromDateInput(draft.dueDate),
-          accrualDate,
-          description: draft.description.trim() || undefined,
-          installments:
-            draft.recurrence.mode === 'parcelado'
-              ? Number(draft.recurrence.installmentsText)
-              : undefined,
-          isRecurring:
-            draft.recurrence.mode === 'recorrente' ? true : undefined,
-          recurrenceEndDate:
-            draft.recurrence.mode === 'recorrente' &&
-            draft.recurrence.recurrenceEndDate
-              ? fromDateInput(draft.recurrence.recurrenceEndDate)
-              : undefined,
-        });
-        if (draft.status === 'realizado') {
-          const createdTx = Array.isArray(created) ? created[0] : created;
-          await markTransactionPaid.mutateAsync({
-            transactionId: createdTx.transactionId,
-            paidDate: draft.paidDate
-              ? fromDateInput(draft.paidDate)
-              : Date.now(),
-          });
-        }
-        toast.success('Lançamento criado!');
-        const next = nextDraftAfterCreate(draft);
-        setNewRowBaseline(next);
-        setDraft(next);
-        setNewRowSeq((s) => s + 1);
-      } else {
-        const source = transactions.find((t) => t.transactionId === editingId)!;
-        await saveTransaction.mutateAsync({
-          transactionId: editingId,
-          type: draft.type,
-          category: draft.category as FinanceCategoryType,
-          subcategoryId: draft.subcategoryId || undefined,
-          companyId: matchedCompany?.companyId,
-          companyName: matchedCompany
-            ? undefined
-            : draft.companyLabel.trim() || undefined,
-          amount: Number(draft.amount),
-          paymentMethod: draft.paymentMethod as PaymentMethod,
-          accountId: draft.accountId,
-          dueDate: fromDateInput(draft.dueDate),
-          accrualDate,
-          description: draft.description.trim() || undefined,
-          installmentIndex: draft.installmentIndexText
-            ? Number(draft.installmentIndexText)
-            : undefined,
-        });
-
-        const sourceStatus =
-          source.status === 'atrasado' ? 'previsto' : source.status;
-        if (
-          draft.status === 'realizado' &&
-          (sourceStatus !== 'realizado' ||
-            draft.paidDate !== toDateInput(source.paidDate))
-        ) {
-          await markTransactionPaid.mutateAsync({
-            transactionId: editingId,
-            paidDate: draft.paidDate
-              ? fromDateInput(draft.paidDate)
-              : Date.now(),
-          });
-        } else if (
-          draft.status === 'previsto' &&
-          sourceStatus === 'realizado'
-        ) {
-          await unmarkTransactionPaid.mutateAsync(editingId);
-        }
-        toast.success('Lançamento atualizado!');
-        clearEditing();
-      }
-    } catch {
-      toast.error('Não foi possível salvar. Tente novamente.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!deletingTransaction) {
-      return;
-    }
-    try {
-      await deleteTransaction.mutateAsync(deletingTransaction.transactionId);
-      toast.success('Lançamento excluído!');
-      setDeletingTransaction(null);
-    } catch {
-      toast.error('Não foi possível excluir. Tente novamente.');
-    }
-  };
+  const editing = useTransactionEditing({ transactions, companies, presetType });
+  const {
+    editingId,
+    draft,
+    newRowSeq,
+    focusField,
+    fieldErrors,
+    fieldRefs,
+    isSaving,
+    showDiscardConfirm,
+    setShowDiscardConfirm,
+    deletingTransaction,
+    setDeletingTransaction,
+    startEdit,
+    clearEditing,
+    requestCancel,
+    updateDraft,
+    handleSave,
+    handleDelete,
+    isDeleting,
+  } = editing;
 
   return (
     <div className="space-y-4">
       {title && <h2 className="text-[15px] font-bold text-text">{title}</h2>}
 
-      {summary && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
-              Em aberto
-            </p>
-            <p className="mt-1 text-xl font-semibold text-text">
-              {formatCurrency(summary.open.total)}
-            </p>
-            <p className="text-[11px] text-text-muted">
-              {summary.open.count}{' '}
-              {summary.open.count === 1 ? 'lançamento' : 'lançamentos'}
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
-              Vencido
-            </p>
-            <p className="mt-1 text-xl font-semibold text-danger">
-              {formatCurrency(summary.overdue.total)}
-            </p>
-            <p className="text-[11px] text-text-muted">
-              {summary.overdue.count}{' '}
-              {summary.overdue.count === 1 ? 'lançamento' : 'lançamentos'}
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
-              A vencer
-            </p>
-            <p className="mt-1 text-xl font-semibold text-text">
-              {formatCurrency(summary.upcoming.total)}
-            </p>
-            <p className="text-[11px] text-text-muted">
-              {summary.upcoming.count}{' '}
-              {summary.upcoming.count === 1 ? 'lançamento' : 'lançamentos'}
-            </p>
-          </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+            Em aberto
+          </p>
+          <p className="mt-1 text-xl font-semibold text-text">
+            {formatCurrency(summary.open.total)}
+          </p>
+          <p className="text-[11px] text-text-muted">
+            {summary.open.count}{' '}
+            {summary.open.count === 1 ? 'lançamento' : 'lançamentos'}
+          </p>
         </div>
-      )}
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+            Vencido
+          </p>
+          <p className="mt-1 text-xl font-semibold text-danger">
+            {formatCurrency(summary.overdue.total)}
+          </p>
+          <p className="text-[11px] text-text-muted">
+            {summary.overdue.count}{' '}
+            {summary.overdue.count === 1 ? 'lançamento' : 'lançamentos'}
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+            A vencer
+          </p>
+          <p className="mt-1 text-xl font-semibold text-text">
+            {formatCurrency(summary.upcoming.total)}
+          </p>
+          <p className="text-[11px] text-text-muted">
+            {summary.upcoming.count}{' '}
+            {summary.upcoming.count === 1 ? 'lançamento' : 'lançamentos'}
+          </p>
+        </div>
+      </div>
 
       {!editingId && (
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -528,9 +407,7 @@ export function FinanceTransactionsTab({
                 <span className="form-label">Tipo</span>
                 <FormSelect
                   value={filterType}
-                  onChange={(value) =>
-                    setFilterType(value as '' | TransactionType)
-                  }
+                  onChange={(value) => setFilterType(value as '' | TransactionType)}
                 >
                   <option value="">Todos</option>
                   {TRANSACTION_TYPES.map((t) => (
@@ -546,13 +423,10 @@ export function FinanceTransactionsTab({
               <span className="form-label">Status</span>
               <FormSelect
                 value={filterStatus}
-                onChange={(value) =>
-                  setFilterStatus(value as '' | TransactionStatus)
-                }
+                onChange={(value) => setFilterStatus(value as '' | TransactionStatus)}
               >
                 <option value="">Todos</option>
                 <option value="previsto">Previsto</option>
-                {!pendingOnly && <option value="realizado">Realizado</option>}
                 <option value="atrasado">Atrasado</option>
               </FormSelect>
             </div>
@@ -591,22 +465,15 @@ export function FinanceTransactionsTab({
               onRefresh={() => refetchTransactions()}
               isRefreshing={isFetchingTransactions}
             />
-            {pendingOnly ? (
-              <button
-                onClick={() => setShowCreateModal(true)}
-                className="btn-primary px-4"
-              >
-                <MdAdd size={16} />
-                {presetType === 'entrada'
-                  ? 'Criar Conta a Receber'
-                  : 'Criar Conta a Pagar'}
-              </button>
-            ) : (
-              <button onClick={startAdd} className="btn-primary px-4">
-                <MdAdd size={16} />
-                Novo lançamento
-              </button>
-            )}
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="btn-primary px-4"
+            >
+              <MdAdd size={16} />
+              {presetType === 'entrada'
+                ? 'Criar Conta a Receber'
+                : 'Criar Conta a Pagar'}
+            </button>
           </div>
         </div>
       )}
@@ -615,46 +482,11 @@ export function FinanceTransactionsTab({
         <table className="w-full text-left text-[13px]">
           <thead>
             <tr className="border-b border-border bg-bg/50 text-[11px] uppercase tracking-wide text-text-muted">
-              <th className="whitespace-nowrap px-2 py-2.5 font-semibold"></th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Vencimento
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Data do pagamento
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Competência
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Tipo
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Status
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Categoria
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Subcategoria
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Descrição
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Cliente / Projeto
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Valor
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Forma de pagamento
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Parcela N°
-              </th>
-              <th className="whitespace-nowrap px-4 py-2.5 font-semibold">
-                Conta
-              </th>
+              {COLUMN_HEADERS.map((h, i) => (
+                <th key={i} className="whitespace-nowrap px-2 py-2.5 font-semibold">
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -678,10 +510,7 @@ export function FinanceTransactionsTab({
 
             {filtered.length === 0 && editingId !== NEW_ROW_ID && (
               <tr>
-                <td
-                  colSpan={14}
-                  className="px-4 py-10 text-center text-text-muted"
-                >
+                <td colSpan={14} className="px-4 py-10 text-center text-text-muted">
                   Nenhum lançamento encontrado.
                 </td>
               </tr>
@@ -705,134 +534,13 @@ export function FinanceTransactionsTab({
                   onCancel={requestCancel}
                 />
               ) : (
-                <tr
+                <TransactionRow
                   key={t.transactionId}
-                  className="group border-b border-border last:border-0 transition-colors hover:bg-bg/60"
-                >
-                  <td className="whitespace-nowrap px-2 py-2.5">
-                    {!editingId && (
-                      <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                        <button
-                          type="button"
-                          title="Editar"
-                          onClick={() => startEdit(t)}
-                          className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-orange/10 hover:text-orange"
-                        >
-                          <MdEdit size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          title="Excluir"
-                          onClick={() => setDeletingTransaction(t)}
-                          className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-danger/10 hover:text-danger"
-                        >
-                          <MdDeleteOutline size={14} />
-                        </button>
-                      </div>
-                    )}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'dueDate')}
-                    className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-                  >
-                    {formatDateShort(t.dueDate)}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'paidDate')}
-                    className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-                  >
-                    {t.paidDate ? formatDateShort(t.paidDate) : '—'}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'accrualDate')}
-                    className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-                  >
-                    {formatMonthYear(t.accrualDate)}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'type')}
-                    className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-                  >
-                    {TRANSACTION_TYPE_LABELS[t.type]}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'status')}
-                    className="cursor-pointer px-4 py-2.5"
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant={STATUS_BADGE_VARIANT[t.status]}>
-                        {TRANSACTION_STATUS_LABELS[t.status]}
-                      </Badge>
-                      {t.origin === 'contas' && (
-                        <span title="Criado via Contas a Pagar/Receber">
-                          <Badge variant="default">Contas</Badge>
-                        </span>
-                      )}
-                      {t.origin === 'auto' && (
-                        <span title="Gerado automaticamente (contrato, cadastro recorrente ou pró-labore)">
-                          <Badge variant="teal">Auto</Badge>
-                        </span>
-                      )}
-                      {t.origin === 'asaas' && (
-                        <span title="Sincronizado da integração Asaas">
-                          <Badge variant="purple">Asaas</Badge>
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'category')}
-                    className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text"
-                  >
-                    {FINANCE_CATEGORY_TYPE_LABELS[t.category]}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'subcategory')}
-                    className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-                  >
-                    {t.subcategoryName ?? '—'}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'description')}
-                    className="cursor-pointer px-4 py-2.5 text-text-sub"
-                  >
-                    {t.description ?? '—'}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'company')}
-                    className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-                  >
-                    {t.companyName ?? '—'}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'amount')}
-                    className={[
-                      'cursor-pointer whitespace-nowrap px-4 py-2.5 font-semibold',
-                      t.type === 'entrada' ? 'text-success' : 'text-danger',
-                    ].join(' ')}
-                  >
-                    {t.type === 'entrada' ? '+ ' : '- '}
-                    {formatCurrency(t.amount)}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'paymentMethod')}
-                    className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-                  >
-                    {PAYMENT_METHOD_LABELS[t.paymentMethod]}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'installmentIndex')}
-                    className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-                  >
-                    {installmentLabel(t)}
-                  </td>
-                  <td
-                    onClick={() => startEdit(t, 'account')}
-                    className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-                  >
-                    {t.accountName}
-                  </td>
-                </tr>
+                  t={t}
+                  isAnyRowEditing={!!editingId}
+                  startEdit={startEdit}
+                  onDeleteClick={setDeletingTransaction}
+                />
               ),
             )}
           </tbody>
@@ -851,7 +559,7 @@ export function FinanceTransactionsTab({
         <ConfirmDeleteModal
           title="Excluir lançamento"
           description={`Excluir "${FINANCE_CATEGORY_TYPE_LABELS[deletingTransaction.category]}"? Esta ação não pode ser desfeita.`}
-          isDeleting={deleteTransaction.isPending}
+          isDeleting={isDeleting}
           onConfirm={() => void handleDelete()}
           onCancel={() => setDeletingTransaction(null)}
         />
@@ -865,6 +573,246 @@ export function FinanceTransactionsTab({
           accounts={accounts}
           onClose={() => setShowCreateModal(false)}
           onCreated={() => setShowCreateModal(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function PaginatedTransactionsTab({ presetType, presetCategory }: Props) {
+  const { data: companies } = useSuspenseQuery(companiesQueryOptions());
+  const { data: subcategories } = useSuspenseQuery(
+    financeSubcategoriesQueryOptions(),
+  );
+  const { data: accounts } = useSuspenseQuery(financeAccountsQueryOptions());
+
+  const [filterType, setFilterType] = useState<'' | TransactionType>(
+    presetType ?? '',
+  );
+  const [filterStatus, setFilterStatus] = useState<'' | TransactionStatus>('');
+  const [filterCategory, setFilterCategory] = useState<
+    '' | FinanceCategoryType
+  >('');
+  const [period, setPeriod] = useState<PeriodValue>(currentMonthPeriod());
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
+
+  const categoryOptions = presetType
+    ? TRANSACTION_TYPE_CATEGORY_TYPES[presetType]
+    : FINANCE_CATEGORY_TYPES;
+
+  const { start, end } = getPeriodRange(period);
+  const filters = {
+    type: (presetType ?? filterType) || undefined,
+    category: (presetCategory ?? filterCategory) || undefined,
+    status: filterStatus || undefined,
+    periodStart: start,
+    periodEnd: end,
+    search: debouncedSearch.trim() || undefined,
+  };
+
+  const {
+    data,
+    isPending,
+    isFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    error,
+    refetch,
+  } = useInfiniteQuery(transactionsInfiniteQueryOptions(filters));
+
+  const transactions = useMemo(
+    () => data?.pages.flatMap((page) => page.items) ?? [],
+    [data],
+  );
+
+  const editing = useTransactionEditing({ transactions, companies, presetType });
+  const {
+    editingId,
+    draft,
+    newRowSeq,
+    focusField,
+    fieldErrors,
+    fieldRefs,
+    isSaving,
+    showDiscardConfirm,
+    setShowDiscardConfirm,
+    deletingTransaction,
+    setDeletingTransaction,
+    startAdd,
+    startEdit,
+    clearEditing,
+    requestCancel,
+    updateDraft,
+    handleSave,
+    handleDelete,
+    isDeleting,
+  } = editing;
+
+  const columns: InfiniteScrollListColumn<Transaction>[] = COLUMN_HEADERS.map(
+    (header, i) => ({
+      key: `col-${i}`,
+      header,
+      // Nunca chamado de verdade — `renderRowOverride` abaixo sempre supre a linha inteira (visualização ou edição), já que as colunas têm onClick individual por célula.
+      render: () => null,
+    }),
+  );
+
+  return (
+    <div className="space-y-4">
+      {!editingId && (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end gap-3">
+            {!presetType && (
+              <div className="flex flex-col gap-1">
+                <span className="form-label">Tipo</span>
+                <FormSelect
+                  value={filterType}
+                  onChange={(value) => setFilterType(value as '' | TransactionType)}
+                >
+                  <option value="">Todos</option>
+                  {TRANSACTION_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {TRANSACTION_TYPE_LABELS[t]}
+                    </option>
+                  ))}
+                </FormSelect>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-1">
+              <span className="form-label">Status</span>
+              <FormSelect
+                value={filterStatus}
+                onChange={(value) => setFilterStatus(value as '' | TransactionStatus)}
+              >
+                <option value="">Todos</option>
+                <option value="previsto">Previsto</option>
+                <option value="realizado">Realizado</option>
+                <option value="atrasado">Atrasado</option>
+              </FormSelect>
+            </div>
+
+            {!presetCategory && (
+              <div className="flex flex-col gap-1">
+                <span className="form-label">Categoria</span>
+                <FormSelect
+                  value={filterCategory}
+                  onChange={(value) =>
+                    setFilterCategory(value as '' | FinanceCategoryType)
+                  }
+                >
+                  <option value="">Todas</option>
+                  {categoryOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {FINANCE_CATEGORY_TYPE_LABELS[c]}
+                    </option>
+                  ))}
+                </FormSelect>
+              </div>
+            )}
+
+            <PeriodFilter value={period} onChange={setPeriod} />
+
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar cliente"
+              className="rounded-md border border-border bg-card px-3 py-2 text-sm text-text outline-none transition-colors focus:border-orange"
+            />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <RefreshButton
+              onRefresh={() => refetch()}
+              isRefreshing={isFetching && !isFetchingNextPage}
+            />
+            <button onClick={startAdd} className="btn-primary px-4">
+              <MdAdd size={16} />
+              Novo lançamento
+            </button>
+          </div>
+        </div>
+      )}
+
+      <InfiniteScrollList
+        columns={columns}
+        rows={transactions}
+        getRowId={(t) => t.transactionId}
+        renderRowOverride={(t) =>
+          t.transactionId === editingId && draft ? (
+            <EditableTransactionRow
+              key={t.transactionId}
+              draft={draft}
+              installmentTotal={t.installmentTotal}
+              companies={companies}
+              subcategories={subcategories}
+              accounts={accounts}
+              isSaving={isSaving}
+              fieldRefs={fieldRefs}
+              focusField={focusField}
+              errors={fieldErrors}
+              onChange={updateDraft}
+              onSave={() => void handleSave()}
+              onCancel={requestCancel}
+            />
+          ) : (
+            <TransactionRow
+              t={t}
+              isAnyRowEditing={!!editingId}
+              startEdit={startEdit}
+              onDeleteClick={setDeletingTransaction}
+            />
+          )
+        }
+        prependRow={
+          editingId === NEW_ROW_ID && draft ? (
+            <EditableTransactionRow
+              key={`new-${newRowSeq}`}
+              draft={draft}
+              isNewRow
+              companies={companies}
+              subcategories={subcategories}
+              accounts={accounts}
+              isSaving={isSaving}
+              fieldRefs={fieldRefs}
+              focusField={focusField}
+              errors={fieldErrors}
+              onChange={updateDraft}
+              onSave={() => void handleSave()}
+              onCancel={requestCancel}
+            />
+          ) : undefined
+        }
+        emptyState={
+          <div className="px-4 py-10 text-center text-text-muted">
+            Nenhum lançamento encontrado.
+          </div>
+        }
+        isLoading={isPending}
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        fetchNextPage={fetchNextPage}
+        error={error}
+        onRetry={() => refetch()}
+      />
+
+      {showDiscardConfirm && (
+        <UnsavedChangesModal
+          description="Você tem um lançamento não salvo. Se sair agora, ele será perdido."
+          onDiscard={clearEditing}
+          onCancel={() => setShowDiscardConfirm(false)}
+        />
+      )}
+
+      {deletingTransaction && (
+        <ConfirmDeleteModal
+          title="Excluir lançamento"
+          description={`Excluir "${FINANCE_CATEGORY_TYPE_LABELS[deletingTransaction.category]}"? Esta ação não pode ser desfeita.`}
+          isDeleting={isDeleting}
+          onConfirm={() => void handleDelete()}
+          onCancel={() => setDeletingTransaction(null)}
         />
       )}
     </div>
