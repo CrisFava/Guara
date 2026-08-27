@@ -1,9 +1,22 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/https";
 
-import { database } from "functions-shared";
+import {
+  database,
+  decodeCursor,
+  encodeCursor,
+  paginateQuery,
+  type OrderByField,
+  type PaginatedRequest,
+  type PaginatedResponse,
+} from "functions-shared";
 import { GuideDocument } from "../types/guide.document";
 import { GuideContentDTO, GuideDTO, SaveGuideDTO } from "../types/guide.dto";
+
+export interface GuideListFilters {
+  /** Substring sobre `name` ou qualquer tag (intent/platform). */
+  search?: string;
+}
 
 function toDTO(id: string, data: GuideDocument): GuideDTO {
   return {
@@ -83,6 +96,55 @@ export class GuideRepository {
     return snap.docs
       .map((doc) => toDTO(doc.id, doc.data() as GuideDocument))
       .sort((a, b) => a.sequence - b.sequence);
+  }
+
+  /** Página da lista de guias (infinite scroll). `listAll` continua servindo a tela de detalhe (lookup no cache da lista completa). */
+  static async listPage(
+    params: PaginatedRequest<GuideListFilters>,
+  ): Promise<PaginatedResponse<GuideDTO>> {
+    const { cursor, limit, filters } = params;
+    const query: FirebaseFirestore.Query = this.col();
+    const search = filters?.search?.trim().toLowerCase();
+
+    if (!search) {
+      const orderBy: OrderByField[] = [
+        { field: "sequence", direction: "asc" },
+        { field: "__name__", direction: "asc", type: "docId" },
+      ];
+      return paginateQuery({
+        query,
+        orderBy,
+        cursor,
+        limit,
+        mapDoc: (doc) => toDTO(doc.id, doc.data() as GuideDocument),
+      });
+    }
+
+    const snap = await query.get();
+    const matches = snap.docs.filter((doc) => {
+      const data = doc.data() as GuideDocument;
+      const tags = [...(data.intentTags ?? []), ...(data.platformTags ?? [])];
+      return (
+        data.name?.toLowerCase().includes(search) ||
+        tags.some((tag) => tag.toLowerCase().includes(search))
+      );
+    });
+    matches.sort(
+      (a, b) =>
+        (a.data() as GuideDocument).sequence - (b.data() as GuideDocument).sequence,
+    );
+
+    const offset = cursor ? (decodeCursor(cursor)[0] as number) : 0;
+    const effectiveLimit = Math.min(Math.max(limit, 1), 100);
+    const page = matches.slice(offset, offset + effectiveLimit);
+    const nextOffset = offset + effectiveLimit;
+    const nextCursor =
+      nextOffset < matches.length ? encodeCursor([nextOffset]) : null;
+
+    return {
+      items: page.map((doc) => toDTO(doc.id, doc.data() as GuideDocument)),
+      nextCursor,
+    };
   }
 
   static async getById(guideId: string): Promise<GuideDTO> {

@@ -2,13 +2,18 @@ import { database, auth } from "../../utils/firebase";
 import { AdminResumeDTO, AdminProfileDTO } from "./admin.dtos";
 import { HttpsError } from "firebase-functions/https";
 import { AdminDocument } from "./admin.document";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import {
   CompleteProfileDTO,
   UpdateProfileDTO,
   UserProfileDTO,
 } from "../user/user.dto";
 import { AdminPermission } from "../../types/accessLevel.type";
+import { decodeCursor, encodeCursor } from "../../utils/pagination.util";
+import type {
+  PaginatedRequest,
+  PaginatedResponse,
+} from "../../types/pagination.type";
 
 /** Firestore: `admins` (top-level). Admin access level/permissions live in Firebase Auth custom claims, not this doc. */
 export default class AdminRepository {
@@ -75,6 +80,103 @@ export default class AdminRepository {
         updatedAt: data.updatedAt.toMillis(),
       };
     });
+  }
+
+  /** Junta os docs paginados com as claims do Firebase Auth — só depois de saber quais uids entram na página, já que `auth.getUsers` não é algo que dê pra fazer via `.where()`. */
+  private static async joinWithClaims(
+    docs: FirebaseFirestore.QueryDocumentSnapshot[],
+  ): Promise<AdminProfileDTO[]> {
+    if (docs.length === 0) {
+      return [];
+    }
+
+    const profileDocs = docs.map((doc) => ({
+      uid: doc.id,
+      data: doc.data() as AdminDocument,
+    }));
+    const { users } = await auth.getUsers(
+      profileDocs.map(({ uid }) => ({ uid })),
+    );
+    const claimsMap = new Map(users.map((u) => [u.uid, u.customClaims ?? {}]));
+
+    return profileDocs.map(({ uid, data }) => {
+      const claims = claimsMap.get(uid) ?? {};
+      return {
+        uid,
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        accessLevel: (claims["accessLevel"] ?? "admin") as
+          AdminProfileDTO["accessLevel"],
+        permissions: (claims["permissions"] ?? []) as string[],
+        createdAt: data.createdAt.toMillis(),
+        updatedAt: data.updatedAt.toMillis(),
+      };
+    });
+  }
+
+  /**
+   * Página da lista de administradores (infinite scroll). `listAll`
+   * continua sendo o lookup de conjunto completo usado em vários outros
+   * lugares (seletor de responsável, filtro de workspace etc) — aditivo.
+   * Não usa `paginateQuery` porque o join com claims do Auth é assíncrono e
+   * só pode rodar depois de saber quais docs entram na página.
+   */
+  static async listPage(
+    params: PaginatedRequest<{ search?: string }>,
+  ): Promise<PaginatedResponse<AdminProfileDTO>> {
+    const { cursor, limit, filters } = params;
+    const search = filters?.search?.trim().toLowerCase();
+    const effectiveLimit = Math.min(Math.max(limit, 1), 100);
+
+    if (!search) {
+      let query: FirebaseFirestore.Query = this.adminsCollection
+        .orderBy("createdAt", "desc")
+        .orderBy(FieldPath.documentId(), "desc");
+
+      if (cursor) {
+        const [createdAtMs, docId] = decodeCursor(cursor) as [number, string];
+        query = query.startAfter(Timestamp.fromMillis(createdAtMs), docId);
+      }
+
+      const snap = await query.limit(effectiveLimit + 1).get();
+      const hasMore = snap.docs.length > effectiveLimit;
+      const docs = hasMore ? snap.docs.slice(0, effectiveLimit) : snap.docs;
+      const items = await this.joinWithClaims(docs);
+
+      const lastDoc = docs[docs.length - 1];
+      const nextCursor =
+        hasMore && lastDoc
+          ? encodeCursor([
+              (lastDoc.data() as AdminDocument).createdAt.toMillis(),
+              lastDoc.id,
+            ])
+          : null;
+
+      return { items, nextCursor };
+    }
+
+    const snap = await this.adminsCollection.get();
+    const matches = snap.docs.filter((doc) => {
+      const data = doc.data() as AdminDocument;
+      return (
+        data.name?.toLowerCase().includes(search) ||
+        data.email?.toLowerCase().includes(search)
+      );
+    });
+    matches.sort(
+      (a, b) =>
+        (b.data() as AdminDocument).createdAt.toMillis() -
+        (a.data() as AdminDocument).createdAt.toMillis(),
+    );
+
+    const offset = cursor ? (decodeCursor(cursor)[0] as number) : 0;
+    const page = matches.slice(offset, offset + effectiveLimit);
+    const nextOffset = offset + effectiveLimit;
+    const nextCursor =
+      nextOffset < matches.length ? encodeCursor([nextOffset]) : null;
+
+    return { items: await this.joinWithClaims(page), nextCursor };
   }
 
   static async update({ targetId, ...data }: UpdateProfileDTO) {

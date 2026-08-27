@@ -1,8 +1,9 @@
-import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
+import { useDebouncedValue } from 'frontend-shared/hooks/use-debounced-value.hook';
 import type { AdminProfile } from 'frontend-shared/models/admin.model';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { MdAdd } from 'react-icons/md';
 
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
@@ -13,7 +14,7 @@ import { FormInput } from '@/components/ui/form-input.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
 import {
   adminKeys,
-  adminsQueryOptions,
+  adminsInfiniteQueryOptions,
   useDeleteAdminMutation,
 } from '@/queries/admin.queries';
 import type { RouteAccessLevel } from '@/types/route-access.type';
@@ -31,35 +32,42 @@ export const Route = createFileRoute('/_private/team')({
       throw redirect({ to: '/unauthorized' });
     }
   },
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(adminsQueryOptions()),
+  loader: ({ context }) => {
+    // Não bloqueia a navegação — só aquece o cache da primeira página.
+    void context.queryClient.prefetchInfiniteQuery(
+      adminsInfiniteQueryOptions({}),
+    );
+  },
   component: AdminTeam,
 });
 
 function AdminTeam() {
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
+
   const {
-    data: admins,
+    data,
+    isPending,
     isFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    error,
     refetch,
-  } = useSuspenseQuery(adminsQueryOptions());
+  } = useInfiniteQuery(
+    adminsInfiniteQueryOptions({ search: debouncedSearch.trim() || undefined }),
+  );
   const queryClient = useQueryClient();
   const deleteAdmin = useDeleteAdminMutation();
 
-  const [search, setSearch] = useState('');
   const [showInvite, setShowInvite] = useState(false);
   const [editingAdmin, setEditingAdmin] = useState<AdminProfile | null>(null);
   const [deletingAdmin, setDeletingAdmin] = useState<AdminProfile | null>(null);
 
-  const filtered = (() => {
-    if (!search.trim()) {
-      return admins;
-    }
-    const q = search.toLowerCase();
-    return admins.filter(
-      (u) =>
-        u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q),
-    );
-  })();
+  const admins = useMemo(
+    () => data?.pages.flatMap((page) => page.items) ?? [],
+    [data],
+  );
 
   const handleDeleteFromModal = () => {
     if (!editingAdmin) {
@@ -100,7 +108,10 @@ function AdminTeam() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
+          <RefreshButton
+            onRefresh={() => refetch()}
+            isRefreshing={isFetching && !isFetchingNextPage}
+          />
           <button
             onClick={() => setShowInvite(true)}
             className="btn-primary px-4 py-2.5"
@@ -123,9 +134,14 @@ function AdminTeam() {
       </div>
 
       <AdminsTable
-        admins={filtered}
-        isLoading={false}
+        admins={admins}
         onEdit={setEditingAdmin}
+        isLoading={isPending}
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        fetchNextPage={fetchNextPage}
+        error={error}
+        onRetry={() => refetch()}
       />
 
       {showInvite && <InviteAdminModal onClose={() => setShowInvite(false)} />}

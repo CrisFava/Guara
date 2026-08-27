@@ -4,13 +4,26 @@ import type {
   GuideContent,
   SaveGuideDTO,
 } from 'frontend-shared/models/guide.model';
+import type {
+  PaginatedRequestDTO,
+  PaginatedResponseDTO,
+} from 'frontend-shared/types/dtos/pagination.dto';
 import { functions } from 'frontend-shared/utils/firebase.util';
+
+export interface GuideListFilters {
+  search?: string;
+}
 
 export default class LibraryService {
   private static listGuidesCallable = httpsCallable<void, Guide[]>(
     functions,
     'listGuidesHandler',
   );
+
+  private static listGuidesPageCallable = httpsCallable<
+    PaginatedRequestDTO<GuideListFilters>,
+    PaginatedResponseDTO<Guide>
+  >(functions, 'listGuidesPageHandler');
 
   private static getGuideCallable = httpsCallable<{ guideId: string }, Guide>(
     functions,
@@ -39,6 +52,13 @@ export default class LibraryService {
 
   static async listGuides(): Promise<Guide[]> {
     const result = await this.listGuidesCallable();
+    return result.data;
+  }
+
+  static async listGuidesPage(
+    params: PaginatedRequestDTO<GuideListFilters>,
+  ): Promise<PaginatedResponseDTO<Guide>> {
+    const result = await this.listGuidesPageCallable(params);
     return result.data;
   }
 

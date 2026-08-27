@@ -1,46 +1,49 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
-import { useState } from 'react';
+import { useDebouncedValue } from 'frontend-shared/hooks/use-debounced-value.hook';
+import { useMemo, useState } from 'react';
 import { MdAdd } from 'react-icons/md';
 
 import { CreateGuideModal } from '@/components/library/create-modal.component';
 import { GuidesTable } from '@/components/library/table.component';
 import { ListToolbar } from '@/components/ui/list-toolbar.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
-import { guidesQueryOptions } from '@/queries/library.queries';
+import { guidesInfiniteQueryOptions } from '@/queries/library.queries';
 
 export const Route = createFileRoute('/_private/library/')({
   ssr: false,
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(guidesQueryOptions()),
+  loader: ({ context }) => {
+    // Não bloqueia a navegação — só aquece o cache da primeira página.
+    void context.queryClient.prefetchInfiniteQuery(
+      guidesInfiniteQueryOptions({}),
+    );
+  },
   component: LibraryGuides,
 });
 
 function LibraryGuides() {
-  const {
-    data: guides,
-    isFetching,
-    refetch,
-  } = useSuspenseQuery(guidesQueryOptions());
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const filtered = (() => {
-    if (!search.trim()) {
-      return guides;
-    }
+  const {
+    data,
+    isPending,
+    isFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    error,
+    refetch,
+  } = useInfiniteQuery(
+    guidesInfiniteQueryOptions({ search: debouncedSearch.trim() || undefined }),
+  );
 
-    const q = search.toLowerCase();
-
-    return guides.filter(
-      (g) =>
-        g.name.toLowerCase().includes(q) ||
-        [...g.intentTags, ...g.platformTags].some((tag) =>
-          tag.toLowerCase().includes(q),
-        ),
-    );
-  })();
+  const guides = useMemo(
+    () => data?.pages.flatMap((page) => page.items) ?? [],
+    [data],
+  );
 
   return (
     <AdminPageContainer>
@@ -54,7 +57,10 @@ function LibraryGuides() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
+          <RefreshButton
+            onRefresh={() => refetch()}
+            isRefreshing={isFetching && !isFetchingNextPage}
+          />
           <button
             onClick={() => setShowCreateModal(true)}
             className="btn-primary px-4 py-2.5"
@@ -71,7 +77,15 @@ function LibraryGuides() {
         searchPlaceholder="Buscar por nome ou tag..."
       />
 
-      <GuidesTable guides={filtered} isLoading={false} />
+      <GuidesTable
+        guides={guides}
+        isLoading={isPending}
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        fetchNextPage={fetchNextPage}
+        error={error}
+        onRetry={() => refetch()}
+      />
 
       {showCreateModal && (
         <CreateGuideModal onClose={() => setShowCreateModal(false)} />

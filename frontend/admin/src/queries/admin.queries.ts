@@ -1,4 +1,5 @@
 import {
+  infiniteQueryOptions,
   queryOptions,
   useMutation,
   useQueryClient,
@@ -7,8 +8,10 @@ import type { AdminProfile } from 'frontend-shared/models/admin.model';
 import type { AdminPermission } from 'frontend-shared/types/permissions.type';
 
 import AdminService from '@/services/admin.service';
-import type { UpdateAdminDTO } from '@/services/admin.service';
+import type { AdminListFilters, UpdateAdminDTO } from '@/services/admin.service';
 import UserService from '@/services/user.service';
+
+const ADMINS_PAGE_SIZE = 30;
 
 export const adminKeys = {
   all: ['admins'] as const,
@@ -20,6 +23,21 @@ export const adminsQueryOptions = () =>
     queryKey: adminKeys.lists(),
     queryFn: () => AdminService.listAdmins(),
     staleTime: 5 * 60_000,
+  });
+
+/** Página da listagem de administradores (infinite scroll). `adminsQueryOptions` acima continua sendo o lookup de conjunto completo usado por seletores e outras telas. */
+export const adminsInfiniteQueryOptions = (filters: AdminListFilters) =>
+  infiniteQueryOptions({
+    queryKey: [...adminKeys.lists(), 'infinite', filters] as const,
+    queryFn: ({ pageParam }) =>
+      AdminService.listAdminsPage({
+        cursor: pageParam,
+        limit: ADMINS_PAGE_SIZE,
+        filters,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 60_000,
   });
 
 export function useInviteAdminMutation() {

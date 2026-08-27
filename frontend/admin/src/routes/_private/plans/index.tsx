@@ -1,7 +1,8 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
-import { useState } from 'react';
+import { useDebouncedValue } from 'frontend-shared/hooks/use-debounced-value.hook';
+import { useMemo, useState } from 'react';
 import { MdAdd } from 'react-icons/md';
 
 import { PlanModal } from '@/components/plans/plan-modal.component';
@@ -9,32 +10,42 @@ import { PlansTable } from '@/components/plans/plans-table.component';
 import { ListToolbar } from '@/components/ui/list-toolbar.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
 import type { Plan } from '@/models/plan.model';
-import { plansQueryOptions } from '@/queries/plan.queries';
+import { plansInfiniteQueryOptions } from '@/queries/plan.queries';
 
 export const Route = createFileRoute('/_private/plans/')({
   ssr: false,
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(plansQueryOptions()),
+  loader: ({ context }) => {
+    // Não bloqueia a navegação — só aquece o cache da primeira página.
+    void context.queryClient.prefetchInfiniteQuery(
+      plansInfiniteQueryOptions({}),
+    );
+  },
   component: PlansPage,
 });
 
 function PlansPage() {
-  const {
-    data: plans,
-    isFetching,
-    refetch,
-  } = useSuspenseQuery(plansQueryOptions());
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [selectedPlan, setSelectedPlan] = useState<Plan | undefined>(undefined);
   const [showModal, setShowModal] = useState(false);
 
-  const filtered = (() => {
-    const term = search.trim().toLowerCase();
-    if (!term) {
-      return plans;
-    }
-    return plans.filter((p) => p.name.toLowerCase().includes(term));
-  })();
+  const {
+    data,
+    isPending,
+    isFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    error,
+    refetch,
+  } = useInfiniteQuery(
+    plansInfiniteQueryOptions({ search: debouncedSearch.trim() || undefined }),
+  );
+
+  const plans = useMemo(
+    () => data?.pages.flatMap((page) => page.items) ?? [],
+    [data],
+  );
 
   const openNew = () => {
     setSelectedPlan(undefined);
@@ -59,7 +70,10 @@ function PlansPage() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
+          <RefreshButton
+            onRefresh={() => refetch()}
+            isRefreshing={isFetching && !isFetchingNextPage}
+          />
           <button onClick={openNew} className="btn-primary px-4 py-2.5">
             <MdAdd size={18} />
             Novo plano
@@ -73,7 +87,16 @@ function PlansPage() {
         searchPlaceholder="Buscar por nome..."
       />
 
-      <PlansTable plans={filtered} isLoading={false} onSelect={openPlan} />
+      <PlansTable
+        plans={plans}
+        onSelect={openPlan}
+        isLoading={isPending}
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        fetchNextPage={fetchNextPage}
+        error={error}
+        onRetry={() => refetch()}
+      />
 
       {showModal && (
         <PlanModal
