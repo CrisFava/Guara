@@ -4,6 +4,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import type { Task } from 'frontend-shared/models/task.model';
 import { useState } from 'react';
 
@@ -54,13 +55,20 @@ function CompanySchedule() {
   const usage = clientData?.usage ?? { used: 0, limit: null, yearMonth: '' };
   const { data: columns = [] } = useQuery(adminTasksBoardColumnsQueryOptions());
 
-  const { data: tasks = [], isLoading } = useQuery({
+  const {
+    data: tasks = [],
+    isLoading,
+    isFetching: isFetchingTasks,
+    refetch: refetchTasks,
+  } = useQuery({
     ...calendarTasksQueryOptions(companyId, year, month),
     placeholderData: keepPreviousData,
   });
-  const { data: internalTasks = [] } = useQuery(
-    companyInternalTasksQueryOptions(companyId),
-  );
+  const {
+    data: internalTasks = [],
+    isFetching: isFetchingInternalTasks,
+    refetch: refetchInternalTasks,
+  } = useQuery(companyInternalTasksQueryOptions(companyId));
   const { data: categories = [] } = useQuery(taskCategoriesQueryOptions());
 
   const addTask = (task: Task) => {
@@ -110,21 +118,30 @@ function CompanySchedule() {
             </p>
           </div>
 
-          {usage.limit !== null && (
-            <div className="hidden shrink-0 flex-col items-end sm:flex">
-              <span className="text-[11px] font-bold text-text-sub">
-                {usage.used} / {usage.limit} tarefas este mês
-              </span>
-              <div className="mt-1 h-1.5 w-32 overflow-hidden rounded-full bg-border">
-                <div
-                  className="h-full rounded-full bg-orange transition-all"
-                  style={{
-                    width: `${Math.min((usage.used / usage.limit) * 100, 100)}%`,
-                  }}
-                />
+          <div className="flex shrink-0 items-center gap-3">
+            {usage.limit !== null && (
+              <div className="hidden flex-col items-end sm:flex">
+                <span className="text-[11px] font-bold text-text-sub">
+                  {usage.used} / {usage.limit} tarefas este mês
+                </span>
+                <div className="mt-1 h-1.5 w-32 overflow-hidden rounded-full bg-border">
+                  <div
+                    className="h-full rounded-full bg-orange transition-all"
+                    style={{
+                      width: `${Math.min((usage.used / usage.limit) * 100, 100)}%`,
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            )}
+            <RefreshButton
+              onRefresh={() => {
+                refetchTasks();
+                refetchInternalTasks();
+              }}
+              isRefreshing={isFetchingTasks || isFetchingInternalTasks}
+            />
+          </div>
         </div>
       </div>
 

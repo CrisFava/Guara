@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { useState } from 'react';
 import { MdAdd } from 'react-icons/md';
 
@@ -17,7 +18,11 @@ export const Route = createFileRoute('/_private/library/')({
 });
 
 function LibraryGuides() {
-  const { data: guides } = useSuspenseQuery(guidesQueryOptions());
+  const {
+    data: guides,
+    isFetching,
+    refetch,
+  } = useSuspenseQuery(guidesQueryOptions());
   const [search, setSearch] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -48,13 +53,16 @@ function LibraryGuides() {
             Modelos reutilizáveis para criação de conteúdo.
           </p>
         </div>
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="btn-primary shrink-0 px-4 py-2.5"
-        >
-          <MdAdd size={18} />
-          Novo guia
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="btn-primary px-4 py-2.5"
+          >
+            <MdAdd size={18} />
+            Novo guia
+          </button>
+        </div>
       </div>
 
       <ListToolbar

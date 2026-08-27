@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { formatPhone } from 'frontend-shared/formatters/formatPhone';
 import type { UserProfile } from 'frontend-shared/models/user-profile.model';
 import { useState } from 'react';
@@ -230,9 +231,12 @@ function EditUserModal({
 }
 
 export function CompanyMembersTab({ companyId }: Props) {
-  const { data: users = [], isLoading } = useQuery(
-    companyUsersQueryOptions(companyId),
-  );
+  const {
+    data: users = [],
+    isLoading,
+    isFetching,
+    refetch,
+  } = useQuery(companyUsersQueryOptions(companyId));
   const [showInvite, setShowInvite] = useState(false);
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserProfile | null>(null);
@@ -272,14 +276,17 @@ export function CompanyMembersTab({ companyId }: Props) {
         <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
           Usuários com acesso a esta empresa
         </p>
-        <button
-          type="button"
-          onClick={() => setShowInvite(true)}
-          className="flex items-center gap-1.5 rounded-lg bg-orange px-3 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-80"
-        >
-          <MdAdd size={15} />
-          Convidar usuário
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
+          <button
+            type="button"
+            onClick={() => setShowInvite(true)}
+            className="flex items-center gap-1.5 rounded-lg bg-orange px-3 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-80"
+          >
+            <MdAdd size={15} />
+            Convidar usuário
+          </button>
+        </div>
       </div>
 
       {isLoading ? (

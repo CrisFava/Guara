@@ -153,7 +153,10 @@ function WorkspaceOverview() {
         <>
           <AttentionWidget
             taskCount={myTasks.length}
-            staleCompanies={staleCompanies}
+            staleCompanies={staleCompanies.map((s) => ({
+              companyId: s.company.companyId,
+              displayName: s.company.displayName,
+            }))}
           />
 
           <TaskListSection

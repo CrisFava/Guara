@@ -13,6 +13,7 @@ import type { ErrorComponentProps } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { FirebaseError } from 'firebase/app';
 import { signOut } from 'firebase/auth';
+import { GlobalLoadingOverlay } from 'frontend-shared/components/global-loading-overlay.component';
 import { FcmNotificationsProvider } from 'frontend-shared/providers/fcm-notifications.provider';
 import { NotificationsProvider } from 'frontend-shared/providers/notifications.provider';
 import { ThemeProvider } from 'frontend-shared/providers/theme.provider';
@@ -160,6 +161,7 @@ function RootComponent() {
         <NotificationsProvider>
           <ThemeProvider>
             <Outlet />
+            <GlobalLoadingOverlay />
           </ThemeProvider>
         </NotificationsProvider>
       </FcmNotificationsProvider>

@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { useState } from 'react';
 import { MdAdd, MdSearch } from 'react-icons/md';
 
@@ -20,7 +21,11 @@ export const Route = createFileRoute(
 
 function CompanyRealEstate() {
   const { companyId } = Route.useParams();
-  const { data: items } = useSuspenseQuery(realEstateQueryOptions(companyId));
+  const {
+    data: items,
+    isFetching,
+    refetch,
+  } = useSuspenseQuery(realEstateQueryOptions(companyId));
   const [search, setSearch] = useState('');
 
   const normalizedSearch = search.trim().toLowerCase();
@@ -41,6 +46,7 @@ function CompanyRealEstate() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
             <ImportExportMenu companyId={companyId} />
             <Link
               to="/company/$companyId/real-estate/new"

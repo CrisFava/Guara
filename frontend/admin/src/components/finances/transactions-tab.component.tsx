@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { formatCurrency } from 'frontend-shared/formatters/formatCurrency';
 import {
   formatDateShort,
@@ -134,7 +135,11 @@ export function FinanceTransactionsTab({
   presetCategory,
   pendingOnly,
 }: Props = {}) {
-  const { data: transactions } = useSuspenseQuery(transactionsQueryOptions());
+  const {
+    data: transactions,
+    isFetching: isFetchingTransactions,
+    refetch: refetchTransactions,
+  } = useSuspenseQuery(transactionsQueryOptions());
   const { data: companies } = useSuspenseQuery(companiesQueryOptions());
   const { data: subcategories } = useSuspenseQuery(
     financeSubcategoriesQueryOptions(),
@@ -581,22 +586,28 @@ export function FinanceTransactionsTab({
             />
           </div>
 
-          {pendingOnly ? (
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="btn-primary shrink-0 px-4"
-            >
-              <MdAdd size={16} />
-              {presetType === 'entrada'
-                ? 'Criar Conta a Receber'
-                : 'Criar Conta a Pagar'}
-            </button>
-          ) : (
-            <button onClick={startAdd} className="btn-primary shrink-0 px-4">
-              <MdAdd size={16} />
-              Novo lançamento
-            </button>
-          )}
+          <div className="flex shrink-0 items-center gap-2">
+            <RefreshButton
+              onRefresh={() => refetchTransactions()}
+              isRefreshing={isFetchingTransactions}
+            />
+            {pendingOnly ? (
+              <button
+                onClick={() => setShowCreateModal(true)}
+                className="btn-primary px-4"
+              >
+                <MdAdd size={16} />
+                {presetType === 'entrada'
+                  ? 'Criar Conta a Receber'
+                  : 'Criar Conta a Pagar'}
+              </button>
+            ) : (
+              <button onClick={startAdd} className="btn-primary px-4">
+                <MdAdd size={16} />
+                Novo lançamento
+              </button>
+            )}
+          </div>
         </div>
       )}
 

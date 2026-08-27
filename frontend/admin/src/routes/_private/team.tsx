@@ -1,5 +1,6 @@
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import type { AdminProfile } from 'frontend-shared/models/admin.model';
 import { useState } from 'react';
 import { MdAdd } from 'react-icons/md';
@@ -36,7 +37,11 @@ export const Route = createFileRoute('/_private/team')({
 });
 
 function AdminTeam() {
-  const { data: admins } = useSuspenseQuery(adminsQueryOptions());
+  const {
+    data: admins,
+    isFetching,
+    refetch,
+  } = useSuspenseQuery(adminsQueryOptions());
   const queryClient = useQueryClient();
   const deleteAdmin = useDeleteAdminMutation();
 
@@ -94,13 +99,16 @@ function AdminTeam() {
             Gerenciamento de administradores do sistema
           </p>
         </div>
-        <button
-          onClick={() => setShowInvite(true)}
-          className="btn-primary shrink-0 px-4 py-2.5"
-        >
-          <MdAdd size={18} />
-          Convidar admin
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
+          <button
+            onClick={() => setShowInvite(true)}
+            className="btn-primary px-4 py-2.5"
+          >
+            <MdAdd size={18} />
+            Convidar admin
+          </button>
+        </div>
       </div>
 
       <div className="mb-4">

@@ -2,10 +2,14 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/privacy-policy')({
   head: () => ({
-    meta: [{ title: 'Política de Privacidade | Guará' }],
+    meta: [
+      {
+        title: 'Política de Privacidade | Guará',
+      },
+    ],
   }),
   component: PrivacyPolicyPage,
-  ssr: false,
+  ssr: true,
 });
 
 function Section({

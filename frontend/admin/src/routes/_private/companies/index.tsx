@@ -1,5 +1,6 @@
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { useState } from 'react';
 import { MdAdd } from 'react-icons/md';
 
@@ -50,7 +51,11 @@ export const Route = createFileRoute('/_private/companies/')({
 });
 
 function AdminCompanies() {
-  const { data: companies } = useSuspenseQuery(companiesQueryOptions());
+  const {
+    data: companies,
+    isFetching,
+    refetch,
+  } = useSuspenseQuery(companiesQueryOptions());
   const { filter } = Route.useSearch();
   const activeFilter = filter ?? 'todos';
   const navigate = Route.useNavigate();
@@ -94,13 +99,16 @@ function AdminCompanies() {
             Base central de clientes
           </p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="btn-primary shrink-0 px-4 py-2.5"
-        >
-          <MdAdd size={18} />
-          Novo cliente
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
+          <button
+            onClick={() => setShowModal(true)}
+            className="btn-primary px-4 py-2.5"
+          >
+            <MdAdd size={18} />
+            Novo cliente
+          </button>
+        </div>
       </div>
 
       <ListToolbar

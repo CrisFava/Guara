@@ -1,5 +1,6 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { APPROVED_COLUMN_ID } from 'frontend-shared/models/admin-tasks-board.model';
 import type { AuditAction } from 'frontend-shared/models/audit.model';
 import { useMemo, useState } from 'react';
@@ -57,7 +58,11 @@ function WorkspaceHistory() {
   const { selectedCompanyIds, isSingleClient, singleClient } =
     useWorkspaceFilter();
   const { data: companies } = useSuspenseQuery(companiesQueryOptions());
-  const { data: tasks } = useSuspenseQuery(tasksQueryOptions());
+  const {
+    data: tasks,
+    isFetching: isFetchingTasks,
+    refetch: refetchTasks,
+  } = useSuspenseQuery(tasksQueryOptions());
   const { data: categories } = useSuspenseQuery(taskCategoriesQueryOptions());
 
   const categoryMap = Object.fromEntries(
@@ -67,9 +72,12 @@ function WorkspaceHistory() {
   const [view, setView] = useState<HistoryView>('activity');
   const [kind, setKind] = useState<ActivityKind>('all');
 
-  const { data: logs = [], isLoading: isLoadingLogs } = useQuery(
-    workspaceAuditLogsQueryOptions(selectedCompanyIds),
-  );
+  const {
+    data: logs = [],
+    isLoading: isLoadingLogs,
+    isFetching: isFetchingLogs,
+    refetch: refetchLogs,
+  } = useQuery(workspaceAuditLogsQueryOptions(selectedCompanyIds));
 
   const companyMap = Object.fromEntries(companies.map((c) => [c.companyId, c]));
 
@@ -107,21 +115,30 @@ function WorkspaceHistory() {
           <p className="mt-2 text-[13px] text-text-sub">{subheading}</p>
         </div>
 
-        <div className="flex rounded-lg border border-border bg-card p-0.5">
-          {VIEW_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setView(option.value)}
-              className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                view === option.value
-                  ? 'bg-orange/10 text-orange'
-                  : 'text-text-sub hover:text-text'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="flex rounded-lg border border-border bg-card p-0.5">
+            {VIEW_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setView(option.value)}
+                className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                  view === option.value
+                    ? 'bg-orange/10 text-orange'
+                    : 'text-text-sub hover:text-text'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <RefreshButton
+            onRefresh={() => {
+              refetchLogs();
+              refetchTasks();
+            }}
+            isRefreshing={isFetchingLogs || isFetchingTasks}
+          />
         </div>
       </div>
 

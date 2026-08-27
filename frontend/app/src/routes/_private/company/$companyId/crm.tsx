@@ -58,7 +58,11 @@ function CompanyCrm() {
   const [editingLead, setEditingLead] = useState<Lead | undefined>(undefined);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const { data: leads } = useSuspenseQuery(leadsQueryOptions(companyId));
+  const {
+    data: leads,
+    isFetching: isFetchingLeads,
+    refetch: refetchLeads,
+  } = useSuspenseQuery(leadsQueryOptions(companyId));
   const { data: funnels } = useSuspenseQuery(crmFunnelsQueryOptions(companyId));
   const { data: tags } = useSuspenseQuery(crmTagsQueryOptions(companyId));
   const { data: origins } = useSuspenseQuery(crmOriginsQueryOptions(companyId));
@@ -122,6 +126,8 @@ function CompanyCrm() {
           tags={tags}
           onLeadClick={openEdit}
           onNewLead={openNew}
+          onRefresh={() => refetchLeads()}
+          isRefreshing={isFetchingLeads}
         />
       </div>
 

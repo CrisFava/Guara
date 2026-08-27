@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { useState } from 'react';
 
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
@@ -34,7 +35,11 @@ export const Route = createFileRoute('/_private/reviews')({
 });
 
 function ReviewsPage() {
-  const { data: reviews } = useSuspenseQuery(reviewsQueryOptions());
+  const {
+    data: reviews,
+    isFetching,
+    refetch,
+  } = useSuspenseQuery(reviewsQueryOptions());
   const [tab, setTab] = useState('week');
   const [deletingReview, setDeletingReview] = useState<Review | null>(null);
   const deleteReview = useDeleteReviewMutation();
@@ -53,13 +58,20 @@ function ReviewsPage() {
 
   return (
     <AdminPageContainer>
-      <div className="mb-8">
-        <h1 className="text-2xl font-black tracking-tight text-text sm:text-4xl">
-          Avaliações
-        </h1>
-        <p className="mt-2 text-[13px] text-text-sub sm:text-[14px]">
-          Feedback semanal das empresas clientes.
-        </p>
+      <div className="mb-8 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-black tracking-tight text-text sm:text-4xl">
+            Avaliações
+          </h1>
+          <p className="mt-2 text-[13px] text-text-sub sm:text-[14px]">
+            Feedback semanal das empresas clientes.
+          </p>
+        </div>
+        <RefreshButton
+          onRefresh={() => refetch()}
+          isRefreshing={isFetching}
+          className="shrink-0"
+        />
       </div>
 
       <div className="mb-4">

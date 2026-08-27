@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { useState } from 'react';
 import { MdAdd } from 'react-icons/md';
 
@@ -18,7 +19,11 @@ export const Route = createFileRoute('/_private/plans/')({
 });
 
 function PlansPage() {
-  const { data: plans } = useSuspenseQuery(plansQueryOptions());
+  const {
+    data: plans,
+    isFetching,
+    refetch,
+  } = useSuspenseQuery(plansQueryOptions());
   const [search, setSearch] = useState('');
   const [selectedPlan, setSelectedPlan] = useState<Plan | undefined>(undefined);
   const [showModal, setShowModal] = useState(false);
@@ -53,10 +58,13 @@ function PlansPage() {
             plano.
           </p>
         </div>
-        <button onClick={openNew} className="btn-primary shrink-0 px-4 py-2.5">
-          <MdAdd size={18} />
-          Novo plano
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
+          <button onClick={openNew} className="btn-primary px-4 py-2.5">
+            <MdAdd size={18} />
+            Novo plano
+          </button>
+        </div>
       </div>
 
       <ListToolbar

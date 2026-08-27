@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { MdOutlineMenuBook, MdChevronRight } from 'react-icons/md';
 
 import { Badge } from '@/components/ui/badge.component';
@@ -16,19 +17,28 @@ export const Route = createFileRoute('/_private/company/$companyId/library/')({
 
 function CompanyContents() {
   const { companyId } = Route.useParams();
-  const { data: guides } = useSuspenseQuery(
-    assignedGuidesQueryOptions(companyId),
-  );
+  const {
+    data: guides,
+    isFetching,
+    refetch,
+  } = useSuspenseQuery(assignedGuidesQueryOptions(companyId));
 
   return (
     <div className="p-4 sm:p-6">
-      <div className="mb-6">
-        <h1 className="text-xl font-black tracking-tight text-text">
-          Conteúdos
-        </h1>
-        <p className="text-[12px] text-text-sub">
-          Guias de conteúdo disponíveis para sua empresa.
-        </p>
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-black tracking-tight text-text">
+            Conteúdos
+          </h1>
+          <p className="text-[12px] text-text-sub">
+            Guias de conteúdo disponíveis para sua empresa.
+          </p>
+        </div>
+        <RefreshButton
+          onRefresh={() => refetch()}
+          isRefreshing={isFetching}
+          className="shrink-0"
+        />
       </div>
 
       {guides.length === 0 ? (

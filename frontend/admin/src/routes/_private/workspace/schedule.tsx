@@ -1,5 +1,6 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { useAuth } from 'frontend-shared/contexts/auth.context';
 import { COLUMN_COLOR_PRESETS } from 'frontend-shared/models/admin-tasks-board.model';
 import type { Task } from 'frontend-shared/models/task.model';
@@ -62,7 +63,11 @@ function WorkspaceSchedule() {
 
   const queryClient = useQueryClient();
 
-  const { data: tasks } = useSuspenseQuery(tasksQueryOptions());
+  const {
+    data: tasks,
+    isFetching: isFetchingTasks,
+    refetch: refetchTasks,
+  } = useSuspenseQuery(tasksQueryOptions());
   const { data: columns } = useSuspenseQuery(
     adminTasksBoardColumnsQueryOptions(),
   );
@@ -340,6 +345,12 @@ function WorkspaceSchedule() {
                   onChange={setVisibleColumnIds}
                 />
               </div>
+
+              <RefreshButton
+                onRefresh={() => refetchTasks()}
+                isRefreshing={isFetchingTasks}
+                className="shrink-0"
+              />
 
               <button
                 onClick={() => openNew()}

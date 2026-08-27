@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
 import { formatCurrency } from 'frontend-shared/formatters/formatCurrency';
 import { formatMonthYear } from 'frontend-shared/formatters/formatDate';
 import { useState } from 'react';
@@ -19,9 +20,11 @@ import {
 } from '@/queries/finance.queries';
 
 export function FinanceRecurringAccountsTab() {
-  const { data: recurringAccounts } = useSuspenseQuery(
-    recurringAccountsQueryOptions(),
-  );
+  const {
+    data: recurringAccounts,
+    isFetching,
+    refetch,
+  } = useSuspenseQuery(recurringAccountsQueryOptions());
   const { data: companies } = useSuspenseQuery(companiesQueryOptions());
   const { data: subcategories } = useSuspenseQuery(
     financeSubcategoriesQueryOptions(),
@@ -53,14 +56,13 @@ export function FinanceRecurringAccountsTab() {
             mensalmente — independente de contrato de cliente.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          className="btn-primary shrink-0 px-4"
-        >
-          <MdAdd size={16} />
-          Novo cadastro
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
+          <button type="button" onClick={openNew} className="btn-primary px-4">
+            <MdAdd size={16} />
+            Novo cadastro
+          </button>
+        </div>
       </div>
 
       {recurringAccounts.length === 0 ? (
