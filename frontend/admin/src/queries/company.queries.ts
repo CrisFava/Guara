@@ -1,4 +1,5 @@
 import {
+  infiniteQueryOptions,
   queryOptions,
   useMutation,
   useQueryClient,
@@ -9,7 +10,10 @@ import type {
   SaveCompanyDTO,
 } from 'frontend-shared/models/company.model';
 
+import type { CompanyListFilters } from '@/services/company.service';
 import CompanyService from '@/services/company.service';
+
+const COMPANIES_PAGE_SIZE = 30;
 
 export const companyKeys = {
   all: ['companies'] as const,
@@ -29,6 +33,25 @@ export const companiesQueryOptions = () =>
     queryKey: companyKeys.lists(),
     queryFn: () => CompanyService.listCompanies(),
     staleTime: 5 * 60_000,
+  });
+
+/**
+ * Lista paginada, usada só pela tela de gestão de Companies. `companiesQueryOptions`
+ * acima (lista completa) continua sendo o lookup usado por filtro de workspace,
+ * seletores em financeiro/library etc — não migrar esses consumidores pra cá.
+ */
+export const companiesInfiniteQueryOptions = (filters: CompanyListFilters) =>
+  infiniteQueryOptions({
+    queryKey: [...companyKeys.lists(), 'infinite', filters] as const,
+    queryFn: ({ pageParam }) =>
+      CompanyService.listCompaniesPage({
+        cursor: pageParam,
+        limit: COMPANIES_PAGE_SIZE,
+        filters,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 60_000,
   });
 
 export const companyDetailQueryOptions = (companyId: string) =>

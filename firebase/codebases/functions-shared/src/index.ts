@@ -33,6 +33,7 @@ export { AdminAccessLevels } from "./domain/admin/accessLevels.const";
 export { default as CompanySchema } from "./domain/company/company.schema";
 export type { CompanyAuditDocument } from "./domain/company/company-audit.document";
 export { CompanyRepository } from "./domain/company/company.repository";
+export type { CompanyListFilters } from "./domain/company/company.repository";
 export { AuditRepository } from "./domain/company/audit.repository";
 export { default as CompanyOperationalSchema } from "./domain/company/company-operational.schema";
 export { CompanyOperationalRepository } from "./domain/company/company-operational.repository";

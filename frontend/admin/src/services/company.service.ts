@@ -11,13 +11,27 @@ import type {
   Company,
   SaveCompanyDTO,
 } from 'frontend-shared/models/company.model';
+import type {
+  PaginatedRequestDTO,
+  PaginatedResponseDTO,
+} from 'frontend-shared/types/dtos/pagination.dto';
 import { functions } from 'frontend-shared/utils/firebase.util';
+
+export interface CompanyListFilters {
+  search?: string;
+  stage?: 'todos' | 'inativos';
+}
 
 export default class CompanyService {
   private static listCompaniesCallable = httpsCallable<void, Company[]>(
     functions,
     'listCompaniesHandler',
   );
+
+  private static listCompaniesPageCallable = httpsCallable<
+    PaginatedRequestDTO<CompanyListFilters>,
+    PaginatedResponseDTO<Company>
+  >(functions, 'listCompaniesPageHandler');
 
   private static getCompanyCallable = httpsCallable<
     { companyId: string },
@@ -56,6 +70,13 @@ export default class CompanyService {
 
   static async listCompanies(): Promise<Company[]> {
     const result = await this.listCompaniesCallable();
+    return result.data;
+  }
+
+  static async listCompaniesPage(
+    params: PaginatedRequestDTO<CompanyListFilters>,
+  ): Promise<PaginatedResponseDTO<Company>> {
+    const result = await this.listCompaniesPageCallable(params);
     return result.data;
   }
 

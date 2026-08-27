@@ -62,62 +62,68 @@ export function InfiniteScrollList<T>({
     !isLoading && !error && rows.length === 0 && !prependRow && emptyState;
 
   return (
-    <table className="w-full text-left text-[13px]">
-      <thead>
-        <tr>
-          {columns.map((column) => (
-            <th key={column.key} className={column.headerClassName}>
-              {column.header}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {prependRow}
-        {showEmptyState && (
-          <tr>
-            <td colSpan={columns.length}>{emptyState}</td>
+    <div className="overflow-x-auto rounded-xl border border-border">
+      <table className="w-full">
+        <thead>
+          <tr className="border-b border-border bg-bg/60">
+            {columns.map((column) => (
+              <th
+                key={column.key}
+                className={`px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-text-sub ${column.headerClassName ?? ''}`}
+              >
+                {column.header}
+              </th>
+            ))}
           </tr>
-        )}
-        {rows.map((row) => {
-          const overridden = renderRowOverride?.(row);
-          if (overridden !== null && overridden !== undefined) {
-            return <Fragment key={getRowId(row)}>{overridden}</Fragment>;
-          }
-          return (
-            <tr
-              key={getRowId(row)}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={onRowClick ? 'cursor-pointer' : undefined}
-            >
-              {columns.map((column) => (
-                <td
-                  key={column.key}
-                  className={
+        </thead>
+        <tbody className="divide-y divide-border bg-card">
+          {prependRow}
+          {showEmptyState && (
+            <tr>
+              <td colSpan={columns.length}>{emptyState}</td>
+            </tr>
+          )}
+          {rows.map((row) => {
+            const overridden = renderRowOverride?.(row);
+            if (overridden !== null && overridden !== undefined) {
+              return <Fragment key={getRowId(row)}>{overridden}</Fragment>;
+            }
+            return (
+              <tr
+                key={getRowId(row)}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={
+                  onRowClick ? 'cursor-pointer transition-colors hover:bg-bg/40' : undefined
+                }
+              >
+                {columns.map((column) => {
+                  const extraCellClassName =
                     typeof column.cellClassName === 'function'
                       ? column.cellClassName(row)
-                      : column.cellClassName
-                  }
-                >
-                  {column.render(row)}
-                </td>
-              ))}
-            </tr>
-          );
-        })}
-        <tr ref={sentinelRef}>
-          <td colSpan={columns.length}>
-            <InfiniteScrollStatus
-              isLoading={isLoading}
-              isFetchingNextPage={isFetchingNextPage}
-              hasNextPage={hasNextPage}
-              error={error}
-              onRetry={onRetry}
-              hasItems={rows.length > 0}
-            />
-          </td>
-        </tr>
-      </tbody>
-    </table>
+                      : column.cellClassName;
+                  return (
+                    <td key={column.key} className={`px-4 py-3 ${extraCellClassName ?? ''}`}>
+                      {column.render(row)}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+          <tr ref={sentinelRef}>
+            <td colSpan={columns.length}>
+              <InfiniteScrollStatus
+                isLoading={isLoading}
+                isFetchingNextPage={isFetchingNextPage}
+                hasNextPage={hasNextPage}
+                error={error}
+                onRetry={onRetry}
+                hasItems={rows.length > 0}
+              />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   );
 }

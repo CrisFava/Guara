@@ -9,6 +9,33 @@ import { CompanyDocument } from "./company.document";
 import { HttpsError } from "firebase-functions/https";
 import { logger } from "firebase-functions";
 import { stripMask } from "../../validations/mask.util";
+import {
+  decodeCursor,
+  encodeCursor,
+  paginateQuery,
+  type OrderByField,
+} from "../../utils/pagination.util";
+import type {
+  PaginatedRequest,
+  PaginatedResponse,
+} from "../../types/pagination.type";
+
+export interface CompanyListFilters {
+  search?: string;
+  stage?: "todos" | "inativos";
+}
+
+function toCompanyDTO(
+  doc: FirebaseFirestore.QueryDocumentSnapshot,
+): CompanyFullDTO {
+  const company = doc.data() as CompanyDocument;
+  return {
+    ...company,
+    companyId: doc.id,
+    createdAt: company.createdAt?.toMillis() ?? 0,
+    updatedAt: company.updatedAt?.toMillis() ?? 0,
+  };
+}
 
 /** Firestore: `companies` (top-level). Also owns the monthly task-usage counter embedded on each company doc. */
 export class CompanyRepository {
@@ -236,16 +263,61 @@ export class CompanyRepository {
 
   static async getAllCompanies(): Promise<CompanyFullDTO[]> {
     const snapshot = await this.companiesCollection.get();
+    return snapshot.docs.map(toCompanyDTO);
+  }
 
-    return snapshot.docs.map((doc) => {
+  /**
+   * Página de empresas, com os mesmos filtros que hoje rodam em memória na
+   * tela de Companies (estágio + busca livre por nome/nome fantasia/email).
+   * Sem `filters.search`, pagina de verdade por cursor no Firestore; com
+   * busca, filtra em memória o conjunto já restrito por `stage` (Firestore
+   * não faz busca por substring) e pagina esse array por offset — não reduz
+   * leitura no Firestore nas páginas com busca, só payload/render no
+   * cliente.
+   */
+  static async listPage(
+    params: PaginatedRequest<CompanyListFilters>,
+  ): Promise<PaginatedResponse<CompanyFullDTO>> {
+    const { cursor, limit, filters } = params;
+    const stage = filters?.stage ?? "todos";
+    const search = filters?.search?.trim().toLowerCase();
+
+    const query: FirebaseFirestore.Query =
+      stage === "inativos"
+        ? this.companiesCollection.where("companyStage", "==", "inactive")
+        : this.companiesCollection.where("companyStage", "!=", "inactive");
+
+    if (!search) {
+      const orderBy: OrderByField[] = [
+        { field: "displayName", direction: "asc" },
+        { field: "__name__", direction: "asc", type: "docId" },
+      ];
+      return paginateQuery({ query, orderBy, cursor, limit, mapDoc: toCompanyDTO });
+    }
+
+    const snap = await query.get();
+    const matches = snap.docs.filter((doc) => {
       const company = doc.data() as CompanyDocument;
-      return {
-        ...company,
-        companyId: doc.id,
-        createdAt: company.createdAt?.toMillis() ?? 0,
-        updatedAt: company.updatedAt?.toMillis() ?? 0,
-      };
+      return (
+        company.displayName?.toLowerCase().includes(search) ||
+        company.legalInformation?.tradeName?.toLowerCase().includes(search) ||
+        company.contact?.email?.toLowerCase().includes(search)
+      );
     });
+    matches.sort((a, b) =>
+      ((a.data() as CompanyDocument).displayName ?? "").localeCompare(
+        (b.data() as CompanyDocument).displayName ?? "",
+      ),
+    );
+
+    const offset = cursor ? (decodeCursor(cursor)[0] as number) : 0;
+    const effectiveLimit = Math.min(Math.max(limit, 1), 100);
+    const page = matches.slice(offset, offset + effectiveLimit);
+    const nextOffset = offset + effectiveLimit;
+    const nextCursor =
+      nextOffset < matches.length ? encodeCursor([nextOffset]) : null;
+
+    return { items: page.map(toCompanyDTO), nextCursor };
   }
 
   /** Transactionally checks the company's monthly task limit and increments the counter; throws `resource-exhausted` once the limit is hit. */
