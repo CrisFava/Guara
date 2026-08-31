@@ -6,15 +6,12 @@ import {
   RegisterCompanyDTO,
 } from "./company.type";
 import { CompanyDocument } from "./company.document";
+import { CompanyStage } from "./companyStage.emum";
 import { HttpsError } from "firebase-functions/https";
 import { logger } from "firebase-functions";
 import { stripMask } from "../../validations/mask.util";
-import {
-  decodeCursor,
-  encodeCursor,
-  paginateQuery,
-  type OrderByField,
-} from "../../utils/pagination.util";
+import { buildSearchTokens } from "../../utils/search.util";
+import { paginateQuery, type OrderByField } from "../../utils/pagination.util";
 import type {
   PaginatedRequest,
   PaginatedResponse,
@@ -80,6 +77,11 @@ export class CompanyRepository {
         {
           ...companyData,
           cnpjIndex,
+          searchTokens: buildSearchTokens(
+            companyData.displayName,
+            companyData.legalInformation.tradeName,
+            companyData.contact.email,
+          ),
           createdAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
         },
@@ -114,6 +116,12 @@ export class CompanyRepository {
       this.deleteQueryInBatches(ref.collection("crm_tags")),
       this.deleteCrmFunnels(ref),
       this.deleteQueryInBatches(ref.collection("leads")),
+      this.deleteQueryInBatches(ref.collection("integration_settings")),
+      this.deleteQueryInBatches(ref.collection("marketing_daily_insights")),
+      // Subcoleções órfãs (ver firebase/docs/database/schema.json): nada
+      // escreve nelas hoje, mas empresas antigas ainda carregam documentos.
+      this.deleteQueryInBatches(ref.collection("crm_columns")),
+      this.deleteQueryInBatches(ref.collection("personal_tasks")),
       this.deleteQueryInBatches(
         database.collection("tasks").where("companyId", "==", companyId),
       ),
@@ -124,7 +132,22 @@ export class CompanyRepository {
       ),
       this.deleteQueryInBatches(
         database
+          .collection("finance_recurring_accounts")
+          .where("companyId", "==", companyId),
+      ),
+      this.deleteQueryInBatches(
+        database
           .collection("notifications")
+          .where("companyId", "==", companyId),
+      ),
+      this.deleteQueryInBatches(
+        database.collection("reviews").where("companyId", "==", companyId),
+      ),
+      // Índice reverso do webhook de Lead Ads — sem isso, leads de uma página
+      // ainda vinculada continuariam sendo roteados pra uma empresa deletada.
+      this.deleteQueryInBatches(
+        database
+          .collection("facebook_page_links")
           .where("companyId", "==", companyId),
       ),
       database
@@ -269,11 +292,10 @@ export class CompanyRepository {
   /**
    * Página de empresas, com os mesmos filtros que hoje rodam em memória na
    * tela de Companies (estágio + busca livre por nome/nome fantasia/email).
-   * Sem `filters.search`, pagina de verdade por cursor no Firestore; com
-   * busca, filtra em memória o conjunto já restrito por `stage` (Firestore
-   * não faz busca por substring) e pagina esse array por offset — não reduz
-   * leitura no Firestore nas páginas com busca, só payload/render no
-   * cliente.
+   * A busca casa contra `searchTokens` (prefixos por palavra de displayName/
+   * tradeName/email, gerados por `buildSearchTokens` em `saveCompany`) via
+   * `array-contains` — pagina de verdade por cursor no Firestore em ambos os
+   * casos, com ou sem busca.
    */
   static async listPage(
     params: PaginatedRequest<CompanyListFilters>,
@@ -282,42 +304,30 @@ export class CompanyRepository {
     const stage = filters?.stage ?? "todos";
     const search = filters?.search?.trim().toLowerCase();
 
-    const query: FirebaseFirestore.Query =
+    // "!=" exigiria orderBy(companyStage) como primeiro campo (regra do
+    // Firestore pra filtros de desigualdade), o que quebraria a ordenação
+    // por nome — "in" não tem essa restrição.
+    let query: FirebaseFirestore.Query =
       stage === "inativos"
-        ? this.companiesCollection.where("companyStage", "==", "inactive")
-        : this.companiesCollection.where("companyStage", "!=", "inactive");
+        ? this.companiesCollection.where(
+            "companyStage",
+            "==",
+            CompanyStage.inactive,
+          )
+        : this.companiesCollection.where("companyStage", "in", [
+            CompanyStage.comercial,
+            CompanyStage.operacional,
+          ]);
 
-    if (!search) {
-      const orderBy: OrderByField[] = [
-        { field: "displayName", direction: "asc" },
-        { field: "__name__", direction: "asc", type: "docId" },
-      ];
-      return paginateQuery({ query, orderBy, cursor, limit, mapDoc: toCompanyDTO });
+    if (search) {
+      query = query.where("searchTokens", "array-contains", search);
     }
 
-    const snap = await query.get();
-    const matches = snap.docs.filter((doc) => {
-      const company = doc.data() as CompanyDocument;
-      return (
-        company.displayName?.toLowerCase().includes(search) ||
-        company.legalInformation?.tradeName?.toLowerCase().includes(search) ||
-        company.contact?.email?.toLowerCase().includes(search)
-      );
-    });
-    matches.sort((a, b) =>
-      ((a.data() as CompanyDocument).displayName ?? "").localeCompare(
-        (b.data() as CompanyDocument).displayName ?? "",
-      ),
-    );
-
-    const offset = cursor ? (decodeCursor(cursor)[0] as number) : 0;
-    const effectiveLimit = Math.min(Math.max(limit, 1), 100);
-    const page = matches.slice(offset, offset + effectiveLimit);
-    const nextOffset = offset + effectiveLimit;
-    const nextCursor =
-      nextOffset < matches.length ? encodeCursor([nextOffset]) : null;
-
-    return { items: page.map(toCompanyDTO), nextCursor };
+    const orderBy: OrderByField[] = [
+      { field: "displayName", direction: "asc" },
+      { field: "__name__", direction: "asc", type: "docId" },
+    ];
+    return paginateQuery({ query, orderBy, cursor, limit, mapDoc: toCompanyDTO });
   }
 
   /** Transactionally checks the company's monthly task limit and increments the counter; throws `resource-exhausted` once the limit is hit. */

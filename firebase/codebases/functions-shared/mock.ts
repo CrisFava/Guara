@@ -102,8 +102,15 @@ export {
   encodeCursor,
   decodeCursor,
   paginateQuery,
+  normalizeNullishFilters,
 } from "./src/utils/pagination.util";
 export type { OrderByField } from "./src/utils/pagination.util";
+export { buildSearchTokens } from "./src/utils/search.util";
+
+// Utilitários puros: reexportados de verdade, não stubados — schemas os usam
+// dentro de `.transform()`, que quebra se receber um stub no lugar da função.
+export { maskPhone, stripMask } from "./src/validations/mask.util";
+export { checkPhone } from "./src/validations/checkPhone";
 
 export { PROPERTY_TYPES } from "./src/domain/real-estate/propertyType.enum";
 export type { PropertyType } from "./src/domain/real-estate/propertyType.enum";

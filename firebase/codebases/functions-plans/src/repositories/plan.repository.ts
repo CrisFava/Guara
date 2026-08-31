@@ -2,9 +2,8 @@ import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/https";
 
 import {
+  buildSearchTokens,
   database,
-  decodeCursor,
-  encodeCursor,
   paginateQuery,
   type OrderByField,
   type PaginatedRequest,
@@ -40,48 +39,34 @@ export class PlanRepository {
     return snap.docs.map((doc) => toDTO(doc.id, doc.data() as PlanDocument));
   }
 
-  /** Página da lista de planos (infinite scroll). `listAll` continua servindo os demais consumidores. */
+  /**
+   * Página da lista de planos (infinite scroll). `listAll` continua servindo
+   * os demais consumidores. Busca casa contra `searchTokens` (prefixos por
+   * palavra de `name`, gerados por `buildSearchTokens` no `save`) via
+   * `array-contains`.
+   */
   static async listPage(
     params: PaginatedRequest<PlanListFilters>,
   ): Promise<PaginatedResponse<PlanDTO>> {
     const { cursor, limit, filters } = params;
-    const query: FirebaseFirestore.Query = this.col;
+    let query: FirebaseFirestore.Query = this.col;
     const search = filters?.search?.trim().toLowerCase();
 
-    if (!search) {
-      const orderBy: OrderByField[] = [
-        { field: "name", direction: "asc" },
-        { field: "__name__", direction: "asc", type: "docId" },
-      ];
-      return paginateQuery({
-        query,
-        orderBy,
-        cursor,
-        limit,
-        mapDoc: (doc) => toDTO(doc.id, doc.data() as PlanDocument),
-      });
+    if (search) {
+      query = query.where("searchTokens", "array-contains", search);
     }
 
-    const snap = await query.get();
-    const matches = snap.docs.filter((doc) => {
-      const data = doc.data() as PlanDocument;
-      return data.name?.toLowerCase().includes(search);
+    const orderBy: OrderByField[] = [
+      { field: "name", direction: "asc" },
+      { field: "__name__", direction: "asc", type: "docId" },
+    ];
+    return paginateQuery({
+      query,
+      orderBy,
+      cursor,
+      limit,
+      mapDoc: (doc) => toDTO(doc.id, doc.data() as PlanDocument),
     });
-    matches.sort((a, b) =>
-      (a.data() as PlanDocument).name.localeCompare((b.data() as PlanDocument).name),
-    );
-
-    const offset = cursor ? (decodeCursor(cursor)[0] as number) : 0;
-    const effectiveLimit = Math.min(Math.max(limit, 1), 100);
-    const page = matches.slice(offset, offset + effectiveLimit);
-    const nextOffset = offset + effectiveLimit;
-    const nextCursor =
-      nextOffset < matches.length ? encodeCursor([nextOffset]) : null;
-
-    return {
-      items: page.map((doc) => toDTO(doc.id, doc.data() as PlanDocument)),
-      nextCursor,
-    };
   }
 
   static async save(data: SavePlanDTO): Promise<PlanDTO> {
@@ -98,6 +83,7 @@ export class PlanRepository {
 
     const payload: Record<string, unknown> = {
       ...rest,
+      searchTokens: buildSearchTokens(rest.name),
       updatedAt: FieldValue.serverTimestamp(),
     };
 

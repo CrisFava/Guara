@@ -11,7 +11,7 @@ Coleção: `admins`.
 | uid | String | Automático, não editável | Identificador único, criado pelo sistema quando o admin é convidado. |
 | name | String | Sim | Nome completo. De 5 a 60 caracteres. |
 | email | String | Sim | Imutável e único entre todos os usuários de quaisquer empresas ou administradores. |
-| phone | String | Não | Telefone com máscara (DDD + celular). Se preenchido, precisa ser um número válido. Salvo sem formatação. |
+| phone | String | Não | Telefone com máscara (DDD + celular). Se preenchido, precisa ser um número válido — a validação roda sobre os dígitos. Salvo com máscara, no formato `(11) 99999-9999`. |
 | createdAt | Timestamp | Automático | Data de criação. |
 | updatedAt | Timestamp | Automático | Data da última atualização. |
 | fcmTokens | String[] | Automático | Usado para notificações push; gerenciado pelo sistema, nunca aparece na tela. |
@@ -28,7 +28,7 @@ Coleção: `company_users`.
 | companyId | String | Sim | Não é digitado — a empresa já vem definida pela tela onde o usuário está sendo convidado. Não há como trocar a empresa de um usuário depois. |
 | name | String | Sim | Nome completo. De 5 a 60 caracteres. |
 | email | String | Sim | Imutável e único entre todos os usuários de quaisquer empresas ou administradores. |
-| phone | String | Não | Telefone com máscara (DDD + celular). Se preenchido, precisa ser um número válido. Salvo sem formatação. |
+| phone | String | Não | Telefone com máscara (DDD + celular). Se preenchido, precisa ser um número válido — a validação roda sobre os dígitos. Salvo com máscara, no formato `(11) 99999-9999`. |
 | fcmTokens | lista de Strings | Automático | Igual ao admin. |
 | createdAt | Timestamp | Automático | Data de criação. |
 | updatedAt | Timestamp | Automático | Data da última atualização. |
@@ -625,8 +625,24 @@ Duas partes do banco de dados não têm nenhuma tela associada — são geradas 
 
 ## Pendências manuais (não automatizadas pelo código)
 
-- As 5 renomeações de coleção (`operational_kanban_columns`→`admin_tasks_board_columns`, `personal_tasks`→`company_internal_tasks`, `real_estate`→`real_estates`, `company_operational`→`company_operationals`, `subcategories`→`task_subcategories`) precisam rodar os scripts de `firebase/scripts/migrate-rename-collection.js` **antes** do deploy do código novo (que já lê/escreve só nos nomes novos), e a coleção antiga deve ser apagada manualmente só depois de confirmar que está tudo funcionando.
-- Reformatar CPF/CNPJ/telefone já salvos: `firebase/scripts/migrate-format-cpf-cnpj-phone.js`.
-- Truncar planos e descrições de imóveis que já excedem os novos limites: `firebase/scripts/migrate-truncate-oversized-fields.js`.
-- Unificar `platformTags`/`formatTags` dos guias já cadastrados: `firebase/scripts/migrate-merge-guide-tags.js`.
-- Todos os scripts rodam em modo `--dry-run` por padrão; passe `--apply` para gravar de verdade.
+Todo script de migração roda em `--dry-run` por padrão; passe `--apply` para gravar.
+
+- As renomeações de coleção (`kanban_columns` e `operational_kanban_columns`→`admin_tasks_board_columns`, `personal_tasks`→`company_internal_tasks`, `real_estate`→`real_estates`, `company_operational`→`company_operationals`, `subcategories`→`task_subcategories`, `guides`→`library/hub/guides`) precisam rodar `firebase/scripts/migrate-rename-collection.js` **antes** do deploy do código novo (que já lê/escreve só nos nomes novos). O script copia sem apagar; a coleção antiga deve ser apagada manualmente só depois de confirmar que está tudo funcionando. Use `--only=<nome antigo>` para rodar uma de cada vez.
+- Unificar `platformTags`/`formatTags` dos guias já cadastrados: `firebase/scripts/migrate-merge-guide-tags.js` (rodar **depois** da renomeação de `guides`).
+- Reformatar os telefones já salvos para a máscara canônica: `firebase/scripts/migrate-format-phone.js`. Cobre `admins`, `company_users`, `companies.contact.phone`, `leads` e `real_estates.owner.phone`. Valores que não tenham 10 nem 11 dígitos (ex.: número internacional vindo do webhook de Lead Ads) são preservados e listados no fim para conferência manual.
+- Remover o campo `cpf` de admins e usuários de empresa: `firebase/scripts/migrate-remove-user-cpf.js`. Depois disso a coleção `cpfs` (índice de unicidade) fica órfã e pode ser apagada.
+- A coleção `companies/{id}/crm_columns` (cópia plana anterior ao aninhamento sob `crm_funnels`) **não tem script**: migrar exigiria atribuir cada coluna a um funil, o que é decisão de produto. O cascade de `deleteCompany` já limpa o resíduo quando a empresa é deletada.
+- Preencher `searchTokens` (prefixos por palavra dos campos buscáveis, usado pela busca livre via `array-contains` — ver `buildSearchTokens` em `functions-shared`) nos documentos já existentes: `firebase/scripts/migrate-backfill-search-tokens.js`. Cobre `admins`, `companies`, `companies/{id}/real_estates`, `library/hub/guides`, `plans` e `finance_transactions`. Precisa rodar **antes** do deploy do código novo — sem o campo, `array-contains` não casa e a busca fica muda pra esses documentos até a migração rodar. Use `--only=<coleção>` para rodar uma de cada vez.
+
+### Sem script definido (precisam de decisão antes)
+
+- **Truncar campos acima do limite**: não há evidência de documento excedendo os limites atuais. Rodar uma verificação antes de escrever um script que apaga texto.
+
+### Dados legados em produção (o schema descreve só o formato atual)
+
+`firebase/docs/database/schema.json` documenta o formato que o código escreve hoje. Estes documentos antigos não seguem esse formato e podem surpreender quem escrever uma query:
+
+- `tasks`: documentos anteriores à feature de categorias não têm `categoryId`, hoje obrigatório.
+- `tasks`: alguns documentos gravaram `subcategoryId: null` explicitamente em vez de omitir o campo — `where('subcategoryId', '==', null)` casa com eles, `where(..., '!=', null)` não.
+- `task_tags`: documentos anteriores à feature de cor não têm `color`, hoje obrigatório.
+- `companies/{id}/integration_settings/facebookAds`: documentos anteriores à seleção de conta de anúncios não têm `adAccounts` — tratar como `[]`.

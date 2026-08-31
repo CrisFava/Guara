@@ -47,6 +47,8 @@ export interface TransactionDocument {
   isRecurring?: boolean;
   externalId?: string;
   origin: TransactionOrigin;
+  /** Prefixos por palavra de companyName/subcategoryName/description, gerados por `buildSearchTokens` — usado pra busca livre via `array-contains`. */
+  searchTokens?: string[];
 
   createdBy: string;
   createdAt: Timestamp;

@@ -1,5 +1,7 @@
 // validations
 export { assertUniqueField } from "./validations/assertUniqueField";
+export { maskPhone, stripMask } from "./validations/mask.util";
+export { checkPhone } from "./validations/checkPhone";
 
 // utils
 export { onCallHandler } from "./utils/onCallHandler.util";
@@ -8,8 +10,14 @@ export { requireAccess } from "./utils/requireAccess.util";
 export { requireCompanyAccess } from "./utils/requireCompanyAccess.util";
 export { getAuthenticatedUser } from "./utils/getAuthenticatedUser.util";
 export { auth, database, bucket } from "./utils/firebase";
-export { encodeCursor, decodeCursor, paginateQuery } from "./utils/pagination.util";
+export {
+  encodeCursor,
+  decodeCursor,
+  paginateQuery,
+  normalizeNullishFilters,
+} from "./utils/pagination.util";
 export type { OrderByField } from "./utils/pagination.util";
+export { buildSearchTokens } from "./utils/search.util";
 
 // types
 export type { UserAccessLevel } from "./types/accessLevel.type";

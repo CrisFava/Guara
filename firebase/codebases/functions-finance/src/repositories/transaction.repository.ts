@@ -2,6 +2,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/https";
 
 import {
+  buildSearchTokens,
   database,
   decodeCursor,
   encodeCursor,
@@ -17,17 +18,6 @@ import {
   TransactionType,
 } from "../types/transaction.document";
 import { TransactionDTO } from "../types/transaction.dto";
-
-/** Só pra casar a busca livre com os rótulos que o usuário vê na tela (o backend não tem o dicionário de labels do frontend). */
-const CATEGORY_SEARCH_LABELS: Record<FinanceCategoryType, string> = {
-  receitaRecorrente: "receita recorrente",
-  receitaPontual: "receita pontual",
-  receitaVariavel: "receita variável",
-  custo: "custos",
-  despesa: "despesas",
-  proLabore: "pró-labore",
-  imposto: "impostos",
-};
 
 export interface TransactionListFilters {
   type?: TransactionType;
@@ -133,6 +123,11 @@ export class TransactionRepository {
       ...rest,
       dueDate: Timestamp.fromMillis(dueDate),
       accrualDate: Timestamp.fromMillis(accrualDate),
+      searchTokens: buildSearchTokens(
+        rest.companyName,
+        rest.subcategoryName,
+        rest.description,
+      ),
       updatedAt: FieldValue.serverTimestamp(),
     };
 
@@ -169,15 +164,21 @@ export class TransactionRepository {
    * Página da view "Lançamentos"/Pró-labore (não usada por Contas a Pagar/Receber,
    * que mantém o fetch completo — período recorta previsto/realizado, mas
    * "atrasado" sempre aparece, uma união que uma única query Firestore não
-   * expressa). `status: "atrasado"` e `status: "previsto"` viram um recorte
-   * real sobre `dueDate`; sem `filters.search`, pagina por cursor de verdade;
-   * com busca, filtra em memória (mesma limitação de substring documentada
-   * em `CompanyRepository.listPage`) e pagina por offset.
+   * expressa). Firestore só aceita filtro de range (`<`,`<=`,`>`,`>=`,`!=`)
+   * em UM campo por query, e exige que esse campo seja o primeiro do
+   * `orderBy` — `status: "previsto"/"atrasado"` já usa um range em `dueDate`,
+   * então não dá pra também aplicar o range de período (`accrualDate`) na
+   * mesma query: cai no fallback de filtrar em memória (período + busca
+   * incluídos) e paginar por offset. Fora desse caso — inclusive com
+   * `filters.search` — período vira range real em `accrualDate`, busca vira
+   * `searchTokens array-contains`, e pagina por cursor de verdade.
    */
   static async listPage(
     params: PaginatedRequest<TransactionListFilters>,
   ): Promise<PaginatedResponse<TransactionPageDTO>> {
     const { cursor, limit, filters } = params;
+    const needsDueDateRange =
+      filters?.status === "previsto" || filters?.status === "atrasado";
 
     let query: FirebaseFirestore.Query = this.col;
     if (filters?.type) {
@@ -197,7 +198,13 @@ export class TransactionRepository {
     } else if (filters?.status === "realizado") {
       query = query.where("status", "==", "realizado");
     }
-    if (filters?.periodStart !== undefined && filters?.periodEnd !== undefined) {
+    // Só aplica o range de período no Firestore quando não há outro range
+    // (dueDate) já na query — do contrário fica pro filtro em memória abaixo.
+    if (
+      !needsDueDateRange &&
+      filters?.periodStart !== undefined &&
+      filters?.periodEnd !== undefined
+    ) {
       query = query
         .where("accrualDate", ">=", Timestamp.fromMillis(filters.periodStart))
         .where("accrualDate", "<", Timestamp.fromMillis(filters.periodEnd));
@@ -205,7 +212,10 @@ export class TransactionRepository {
 
     const search = filters?.search?.trim().toLowerCase();
 
-    if (!search) {
+    if (!needsDueDateRange) {
+      if (search) {
+        query = query.where("searchTokens", "array-contains", search);
+      }
       const orderBy: OrderByField[] = [
         { field: "accrualDate", direction: "desc", type: "timestamp" },
         { field: "__name__", direction: "desc", type: "docId" },
@@ -216,12 +226,19 @@ export class TransactionRepository {
     const snap = await query.get();
     const matches = snap.docs.filter((doc) => {
       const data = doc.data() as TransactionDocument;
-      return (
-        data.companyName?.toLowerCase().includes(search) ||
-        CATEGORY_SEARCH_LABELS[data.category].includes(search) ||
-        data.subcategoryName?.toLowerCase().includes(search) ||
-        data.description?.toLowerCase().includes(search)
-      );
+      if (
+        filters?.periodStart !== undefined &&
+        filters?.periodEnd !== undefined
+      ) {
+        const accrualMs = data.accrualDate.toMillis();
+        if (accrualMs < filters.periodStart || accrualMs >= filters.periodEnd) {
+          return false;
+        }
+      }
+      if (!search) {
+        return true;
+      }
+      return data.searchTokens?.includes(search) ?? false;
     });
     matches.sort(
       (a, b) =>

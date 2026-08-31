@@ -40,6 +40,8 @@ export interface RealEstateDocument {
 
   // Identificação
   code: string;
+  /** Prefixos por palavra de code, gerados por `buildSearchTokens` — usado pra busca livre via `array-contains`. */
+  searchTokens?: string[];
   title?: string;
   description?: string;
   propertyType: PropertyType;

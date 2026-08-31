@@ -9,6 +9,9 @@ export interface CompanyDocument {
 
   cnpjIndex: string;
 
+  /** Prefixos por palavra de displayName/legalInformation.tradeName/contact.email, gerados por `buildSearchTokens` — usado pra busca livre via `array-contains`. */
+  searchTokens?: string[];
+
   legalInformation: {
     legalName?: string;
     tradeName?: string;

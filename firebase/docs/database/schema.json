@@ -1,0 +1,925 @@
+{
+  "$comment": "Formato dos documentos do Firestore como o código escreve hoje, derivado dos schemas Zod e das interfaces *.document.ts do backend (fonte da verdade). Renomeações e coleções antigas pendentes de limpeza estão em firebase/docs/DICTIONARY.md, seção \"Pendências manuais\".",
+  "docs": [
+    {
+      "collection": "admin_tasks_board_columns",
+      "documentId": "custom/semântico",
+      "note": "Colunas do quadro operacional. Zod: AdminTasksBoardSchema.saveColumnSchema (functions-operational-kanban).",
+      "name": { "type": "string", "required": true, "minLength": 2, "maxLength": 20 },
+      "color": { "type": "string", "required": true, "minLength": 1 },
+      "order": { "type": "number", "required": true },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "admins",
+      "documentId": "uid do Firebase Auth",
+      "note": "Zod: UserSchema.completeProfileSchema/updateProfileSchema (nome/telefone) + AdminSchema.inviteAdminSchema (e-mail). accessLevel e permissions vivem nas custom claims do Auth, não no documento.",
+      "name": { "type": "string", "required": true, "minLength": 5, "maxLength": 60 },
+      "email": { "type": "string", "required": true, "format": "email", "maxLength": 60 },
+      "phone": { "type": "string", "required": false, "validator": "checkPhone", "note": "salvo COM máscara canônica `(11) 99999-9999`; validado sobre os dígitos" },
+      "fcmTokens": { "type": "array", "required": false, "items": "string", "note": "gerenciado por arrayUnion/arrayRemove; tokens inválidos são podados no envio de push" },
+      "searchTokens": { "type": "array", "required": true, "items": "string", "generated": true, "note": "prefixos por palavra de name/email, gerados por buildSearchTokens — usado pela busca livre via array-contains" },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies",
+      "documentId": "auto-gerado",
+      "note": "Zod: CompanySchema.registerSchema (functions-shared).",
+      "displayName": { "type": "string", "required": true, "minLength": 2 },
+      "cnpjIndex": { "type": "string", "required": true, "generated": true, "note": "índice de busca derivado de legalInformation.documentNumber (sem máscara)" },
+      "searchTokens": { "type": "array", "required": true, "items": "string", "generated": true, "note": "prefixos por palavra de displayName/legalInformation.tradeName/contact.email, gerados por buildSearchTokens — usado pela busca livre via array-contains" },
+      "legalInformation": {
+        "type": "map",
+        "required": true,
+        "fields": {
+          "legalName": { "type": "string", "required": false, "minLength": 5, "maxLength": 80 },
+          "tradeName": { "type": "string", "required": false, "minLength": 5, "maxLength": 80 },
+          "documentNumber": { "type": "string", "required": true, "validator": "checkCnpj", "note": "salvo COM máscara" }
+        }
+      },
+      "companyStage": {
+        "type": "string",
+        "required": true,
+        "enum": ["comercial", "operacional", "inactive"],
+        "default": "comercial"
+      },
+      "contact": {
+        "type": "map",
+        "required": true,
+        "fields": {
+          "email": { "type": "string", "required": true, "format": "email", "maxLength": 60 },
+          "phone": { "type": "string", "required": true, "note": "salvo COM máscara canônica `(11) 99999-9999`; sem validação de conteúdo" }
+        }
+      },
+      "location": {
+        "type": "map",
+        "required": true,
+        "fields": {
+          "address": { "type": "string", "required": false },
+          "number": { "type": "string", "required": false },
+          "complement": { "type": "string", "required": false },
+          "neighborhood": { "type": "string", "required": false },
+          "city": { "type": "string", "required": true, "minLength": 1 },
+          "state": {
+            "type": "string",
+            "required": true,
+            "enum": ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"]
+          },
+          "zipCode": { "type": "string", "required": false, "length": 8, "note": "salvo SEM máscara (stripMask) — diverge da regra de telefone/CNPJ" }
+        }
+      },
+      "business": {
+        "type": "map",
+        "required": false,
+        "fields": {
+          "businessSector": {
+            "type": "string",
+            "required": false,
+            "enum": ["imobiliaria", "construtora", "incorporadora", "corretor_autonomo", "outro"]
+          },
+          "customSegment": { "type": "string", "required": false },
+          "cnae": { "type": "string", "required": false },
+          "revenueRange": {
+            "type": "string",
+            "required": false,
+            "enum": ["UpTo500K", "From500KTo2M", "From2MTo5M", "From5MTo10M", "From10MTo30M", "From30MTo100M", "Above100M"]
+          },
+          "quantityOfEmployees": { "type": "int", "required": false, "min": 0 },
+          "quantityOfBrokers": { "type": "int", "required": false, "min": 0 }
+        }
+      },
+      "social": {
+        "type": "map",
+        "required": false,
+        "fields": {
+          "websiteUrl": { "type": "string", "required": false, "format": "url", "maxLength": 50 },
+          "instagramUsername": { "type": "string", "required": false },
+          "linkedInUsername": { "type": "string", "required": false }
+        }
+      },
+      "extra": {
+        "type": "map",
+        "required": false,
+        "fields": {
+          "observations": { "type": "string", "required": false }
+        }
+      },
+      "financial": {
+        "type": "map",
+        "required": false,
+        "note": "superRefine: contractType 'mrr' exige o bloco mrr; 'tcv' exige tcv (e paymentMethod quando à vista, installments+installmentValue quando parcelado)",
+        "fields": {
+          "contractedServiceIds": {
+            "type": "array",
+            "required": true,
+            "items": "string",
+            "default": [],
+            "ref": "contracted_services"
+          },
+          "contractType": {
+            "type": "string",
+            "required": false,
+            "enum": ["mrr", "tcv"]
+          },
+          "administrativeResponsibleUid": { "type": "string", "required": false, "ref": "admins" },
+          "mrr": {
+            "type": "map",
+            "required": false,
+            "fields": {
+              "monthlyValue": { "type": "number", "required": true, "positive": true },
+              "paymentMethod": {
+                "type": "string",
+                "required": true,
+                "enum": ["pix", "boleto", "cartao"]
+              },
+              "dueDay": { "type": "int", "required": true, "min": 1, "max": 31 },
+              "loyaltyMonths": { "type": "int", "required": false, "positive": true },
+              "startDate": { "type": "number", "required": true, "note": "epoch millis, NÃO timestamp" },
+              "endDate": { "type": "number", "required": false, "note": "epoch millis, NÃO timestamp" }
+            }
+          },
+          "tcv": {
+            "type": "map",
+            "required": false,
+            "fields": {
+              "totalValue": { "type": "number", "required": true, "positive": true },
+              "paymentType": {
+                "type": "string",
+                "required": true,
+                "enum": ["avista", "parcelado"]
+              },
+              "paymentMethod": {
+                "type": "string",
+                "required": false,
+                "enum": ["pix", "boleto", "cartao"]
+              },
+              "installments": { "type": "int", "required": false, "positive": true },
+              "installmentValue": { "type": "number", "required": false, "positive": true },
+              "startDate": { "type": "number", "required": true, "note": "epoch millis, NÃO timestamp" },
+              "endDate": { "type": "number", "required": true, "note": "epoch millis, NÃO timestamp" }
+            }
+          }
+        }
+      },
+      "monthlyTaskLimit": { "type": "int", "required": false, "positive": true },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/audits",
+      "documentId": "auto-gerado",
+      "note": "Trilha de auditoria de ações em tarefas. Escrito só pelo backend, sem schema de entrada.",
+      "action": { "type": "string", "required": true },
+      "actorUid": { "type": "string", "required": true },
+      "actorName": { "type": "string", "required": true },
+      "taskId": { "type": "string", "required": true, "ref": "tasks" },
+      "taskTitle": { "type": "string", "required": true, "note": "cache denormalizado do título no momento da ação (intencional: registro histórico)" },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/company_internal_tasks",
+      "documentId": "auto-gerado",
+      "note": "Zod: CompanyInternalTaskSchema.saveSchema (functions-task).",
+      "companyId": { "type": "string", "required": true, "ref": "companies" },
+      "createdBy": { "type": "string", "required": true },
+      "title": { "type": "string", "required": true, "minLength": 5, "maxLength": 30 },
+      "description": { "type": "string", "required": false, "maxLength": 300 },
+      "color": { "type": "string", "required": true, "default": "#ff6a00" },
+      "dueDate": { "type": "timestamp", "required": true, "note": "recebido como epoch millis" },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/counters",
+      "documentId": "semântico (ex.: 'real_estate')",
+      "note": "Contador de sequência alocado dentro de transaction (gera o code I-000 dos imóveis). Documento único por contador — ponto de contenção de escrita.",
+      "value": { "type": "number", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/crm_funnels",
+      "documentId": "auto-gerado",
+      "note": "Zod inline em functions-company-crm/handlers/saveCrmFunnel.ts.",
+      "companyId": { "type": "string", "required": true, "minLength": 1, "ref": "companies" },
+      "name": { "type": "string", "required": true, "minLength": 1, "maxLength": 40 },
+      "order": { "type": "number", "required": true },
+      "isDefault": { "type": "boolean", "required": true, "generated": true },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/crm_funnels/{funnelId}/crm_columns",
+      "documentId": "auto-gerado ou semântico (colunas fixas)",
+      "note": "Zod inline em functions-company-crm/handlers/saveCrmColumn.ts.",
+      "companyId": { "type": "string", "required": true, "minLength": 1, "ref": "companies" },
+      "funnelId": { "type": "string", "required": true, "minLength": 1, "ref": "crm_funnels" },
+      "name": { "type": "string", "required": true, "minLength": 1, "maxLength": 40 },
+      "color": { "type": "string", "required": true, "minLength": 1 },
+      "order": { "type": "number", "required": true },
+      "isFixed": { "type": "boolean", "required": false, "generated": true },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/crm_origins",
+      "documentId": "auto-gerado",
+      "note": "Zod inline em functions-company-crm/handlers/saveOrigin.ts.",
+      "companyId": { "type": "string", "required": true, "minLength": 1, "ref": "companies" },
+      "name": { "type": "string", "required": true, "minLength": 1, "maxLength": 40 },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/crm_tags",
+      "documentId": "auto-gerado",
+      "note": "Zod inline em functions-company-crm/handlers/saveTag.ts.",
+      "companyId": { "type": "string", "required": true, "minLength": 1, "ref": "companies" },
+      "name": { "type": "string", "required": true, "minLength": 1, "maxLength": 40 },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/integration_settings/facebookAds",
+      "documentId": "fixo: 'facebookAds'",
+      "note": "Integração Meta/Facebook Ads. O access token NUNCA fica aqui — vive no Secret Manager, referenciado por secretRef.",
+      "companyId": { "type": "string", "required": true, "ref": "companies" },
+      "connected": { "type": "boolean", "required": true },
+      "fbUserId": { "type": "string", "required": true },
+      "fbUserName": { "type": "string", "required": true },
+      "secretRef": { "type": "string", "required": true, "note": "nome do segredo no Secret Manager" },
+      "pages": {
+        "type": "array",
+        "required": true,
+        "items": {
+          "type": "map",
+          "fields": {
+            "pageId": { "type": "string", "required": true },
+            "pageName": { "type": "string", "required": true },
+            "subscribed": { "type": "boolean", "required": true },
+            "forms": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "map",
+                "fields": {
+                  "formId": { "type": "string", "required": true },
+                  "formName": { "type": "string", "required": true },
+                  "funnelId": { "type": "string", "required": true, "ref": "crm_funnels" },
+                  "originId": { "type": "string", "required": true, "ref": "crm_origins" },
+                  "tagIds": { "type": "array", "required": true, "items": "string", "ref": "crm_tags" },
+                  "active": { "type": "boolean", "required": true }
+                }
+              }
+            }
+          }
+        }
+      },
+      "adAccounts": {
+        "type": "array",
+        "required": false,
+        "items": {
+          "type": "map",
+          "fields": {
+            "adAccountId": { "type": "string", "required": true, "note": "formato act_XXXXX" },
+            "name": { "type": "string", "required": true },
+            "currency": { "type": "string", "required": true },
+            "balance": { "type": "number", "required": true, "note": "já convertido de centavos" },
+            "accountStatus": { "type": "number", "required": true, "note": "account_status cru da Graph API; 1 = ativa" }
+          }
+        }
+      },
+      "selectedAdAccountId": { "type": "string", "required": false, "nullable": true },
+      "adAccountsFetchFailed": { "type": "boolean", "required": false },
+      "connectedBy": { "type": "string", "required": true },
+      "connectedAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/integration_settings/facebookAdsInsights",
+      "documentId": "fixo: 'facebookAdsInsights'",
+      "note": "Snapshot de dimensões da conta de anúncios (nome/status). Números de gasto/leads vivem em marketing_daily_insights, nunca aqui.",
+      "companyId": { "type": "string", "required": true, "ref": "companies" },
+      "adAccountId": { "type": "string", "required": true },
+      "currency": { "type": "string", "required": true },
+      "balance": { "type": "number", "required": true, "nullable": true },
+      "spendCap": { "type": "number", "required": false },
+      "campaigns": {
+        "type": "array",
+        "required": true,
+        "items": {
+          "type": "map",
+          "fields": {
+            "campaignId": { "type": "string", "required": true },
+            "campaignName": { "type": "string", "required": true },
+            "status": { "type": "string", "required": true },
+            "effectiveStatus": { "type": "string", "required": true },
+            "objective": { "type": "string", "required": false }
+          }
+        }
+      },
+      "lastSyncError": { "type": "string", "required": false },
+      "lastSyncErrorCode": {
+        "type": "string",
+        "required": false,
+        "enum": ["token_invalid", "permission_denied", "rate_limited", "unknown"]
+      },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/leads",
+      "documentId": "auto-gerado",
+      "note": "Zod: LeadSchema.saveSchema (functions-company-crm). status/dealStatus mudam por updateStatusSchema/updateDealStatusSchema.",
+      "companyId": { "type": "string", "required": true, "minLength": 1, "ref": "companies" },
+      "funnelId": { "type": "string", "required": true, "minLength": 1, "ref": "crm_funnels" },
+      "status": { "type": "string", "required": true, "minLength": 1, "ref": "crm_columns", "note": "FK mole: id da coluna do funil, validado apenas como string não-vazia" },
+      "dealStatus": {
+        "type": "string",
+        "required": true,
+        "enum": ["aberto", "vendido", "perdido"]
+      },
+      "name": { "type": "string", "required": true, "minLength": 1 },
+      "phone": { "type": "string", "required": true, "minLength": 1, "note": "salvo COM máscara canônica `(11) 99999-9999`; leads vindos do webhook de Lead Ads não passam por este schema e chegam no formato internacional da Meta" },
+      "email": { "type": "string", "required": false, "format": "email" },
+      "originId": { "type": "string", "required": true, "minLength": 1, "ref": "crm_origins" },
+      "referredBy": { "type": "string", "required": false },
+      "tagIds": {
+        "type": "array",
+        "required": true,
+        "items": "string",
+        "default": [],
+        "ref": "crm_tags"
+      },
+      "assignedTo": {
+        "type": "array",
+        "required": true,
+        "items": "string",
+        "default": []
+      },
+      "notes": { "type": "string", "required": false },
+      "businessType": {
+        "type": "string",
+        "required": true,
+        "enum": ["compra", "venda", "locacao", "outro"]
+      },
+      "businessTypeOther": { "type": "string", "required": false },
+      "propertyType": {
+        "type": "string",
+        "required": false,
+        "enum": ["apartamento", "casa", "terreno", "chacara", "casa_de_condominio", "casa_comercial", "cobertura", "terreno_em_condominio", "salao_comercial", "sala_comercial", "ponto_comercial", "galpao", "rural", "studio_kitnet", "outro"],
+        "note": "PROPERTY_TYPES — mesma constante compartilhada de real_estates.propertyType (functions-shared/domain/real-estate/propertyType.enum.ts), não duplicada em código"
+      },
+      "propertyTypeOther": { "type": "string", "required": false },
+      "purpose": {
+        "type": "string",
+        "required": false,
+        "enum": ["moradia_propria", "investimento", "segunda_residencia", "realocacao"]
+      },
+      "city": { "type": "string", "required": false },
+      "state": { "type": "string", "required": false },
+      "neighborhoods": {
+        "type": "array",
+        "required": true,
+        "items": "string",
+        "default": []
+      },
+      "acceptsNearbyNeighborhoods": { "type": "boolean", "required": true, "default": false },
+      "priceMin": { "type": "number", "required": true, "default": 0 },
+      "priceMax": { "type": "number", "required": true, "default": 1000000000 },
+      "propertySizeM2": { "type": "number", "required": false },
+      "bedrooms": { "type": "number", "required": false },
+      "suites": { "type": "number", "required": false },
+      "parkingSpots": { "type": "number", "required": false },
+      "floor": { "type": "number", "required": false },
+      "preferences": {
+        "type": "array",
+        "required": true,
+        "items": { "type": "string", "enum": "PROPERTY_FEATURES (40 valores — functions-shared/domain/real-estate/propertyFeature.enum.ts)" },
+        "default": []
+      },
+      "paymentMethod": {
+        "type": "string",
+        "required": false,
+        "enum": ["a_vista", "financiamento", "fgts", "consorcio", "permuta"]
+      },
+      "hasApprovedOrSimulatedCredit": { "type": "boolean", "required": true, "default": false },
+      "decidesAlone": { "type": "boolean", "required": true, "default": true },
+      "decidesWith": { "type": "string", "required": false },
+      "consultedOtherRealtor": { "type": "boolean", "required": true, "default": false },
+      "temperature": {
+        "type": "string",
+        "required": false,
+        "enum": ["frio", "morno", "quente"]
+      },
+      "source": {
+        "type": "string",
+        "required": false,
+        "enum": ["manual", "facebook_ads"],
+        "note": "só preenchido em lead vindo de integração"
+      },
+      "externalLeadId": { "type": "string", "required": false },
+      "sourcePageId": { "type": "string", "required": false },
+      "sourceFormId": { "type": "string", "required": false },
+      "createdBy": { "type": "string", "required": true },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "companies/{companyId}/marketing_daily_insights",
+      "documentId": "yyyy-mm-dd (date_start da Graph API, no fuso da conta de anúncios)",
+      "note": "Série diária de gasto/leads por campanha. Fonte única dos números do dashboard de marketing.",
+      "date": { "type": "string", "required": true, "format": "yyyy-mm-dd" },
+      "campaigns": {
+        "type": "array",
+        "required": true,
+        "items": {
+          "type": "map",
+          "fields": {
+            "campaignId": { "type": "string", "required": true },
+            "spend": { "type": "number", "required": true },
+            "leads": { "type": "number", "required": true }
+          }
+        }
+      }
+    },
+    {
+      "collection": "companies/{companyId}/real_estates",
+      "documentId": "auto-gerado",
+      "note": "Zod: RealEstateSchema.saveSchema (functions-real-estate). Quase todo campo descritivo é opcional — só identificação, endereço básico e proprietário são obrigatórios.",
+      "companyId": { "type": "string", "required": true, "minLength": 1, "ref": "companies" },
+      "code": { "type": "string", "required": true, "generated": true, "note": "I-000, alocado via companies/{companyId}/counters/real_estate" },
+      "searchTokens": { "type": "array", "required": true, "items": "string", "generated": true, "note": "prefixos por palavra de code, gerados por buildSearchTokens — usado pela busca livre via array-contains" },
+      "status": {
+        "type": "string",
+        "required": false,
+        "enum": ["disponivel", "reservado", "vendido", "alugado", "inativo"],
+        "default": "disponivel"
+      },
+      "title": { "type": "string", "required": false, "minLength": 5, "maxLength": 60 },
+      "description": { "type": "string", "required": false, "maxLength": 2000 },
+      "propertyType": {
+        "type": "string",
+        "required": true,
+        "enum": ["apartamento", "casa", "terreno", "chacara", "casa_de_condominio", "casa_comercial", "cobertura", "terreno_em_condominio", "salao_comercial", "sala_comercial", "ponto_comercial", "galpao", "rural", "studio_kitnet", "outro"],
+        "note": "PROPERTY_TYPES — mesma constante compartilhada de leads.propertyType (functions-shared/domain/real-estate/propertyType.enum.ts), não duplicada em código"
+      },
+      "propertyTypeOther": { "type": "string", "required": false },
+      "purposes": {
+        "type": "array",
+        "required": true,
+        "items": {
+          "type": "string",
+          "enum": ["venda", "locacao"]
+        },
+        "minItems": 1
+      },
+      "internalNotes": { "type": "string", "required": false },
+      "owner": {
+        "type": "map",
+        "required": true,
+        "fields": {
+          "name": { "type": "string", "required": true, "minLength": 5, "maxLength": 50 },
+          "phone": { "type": "string", "required": true, "minLength": 1, "note": "salvo COM máscara canônica `(11) 99999-9999`" },
+          "email": { "type": "string", "required": false, "format": "email" }
+        }
+      },
+      "condominium": {
+        "type": "map",
+        "required": false,
+        "fields": {
+          "condominiumFee": { "type": "number", "required": false },
+          "condominiumName": { "type": "string", "required": false }
+        }
+      },
+      "address": { "type": "string", "required": true, "minLength": 1 },
+      "addressNumber": { "type": "string", "required": false },
+      "complement": { "type": "string", "required": false },
+      "neighborhood": { "type": "string", "required": true, "minLength": 1 },
+      "city": { "type": "string", "required": true, "minLength": 1 },
+      "region": { "type": "string", "required": false },
+      "state": { "type": "string", "required": true, "minLength": 1 },
+      "zipCode": { "type": "string", "required": false },
+      "lat": { "type": "number", "required": false },
+      "lng": { "type": "number", "required": false },
+      "block": { "type": "string", "required": false },
+      "usableAreaM2": { "type": "number", "required": false },
+      "totalAreaM2": { "type": "number", "required": false },
+      "bedrooms": { "type": "number", "required": false },
+      "suites": { "type": "number", "required": false },
+      "bathrooms": { "type": "number", "required": false },
+      "parkingSpots": { "type": "number", "required": false },
+      "floor": { "type": "number", "required": false },
+      "buildingFloors": { "type": "number", "required": false },
+      "condition": {
+        "type": "string",
+        "required": false,
+        "enum": ["novo", "usado", "na_planta"]
+      },
+      "furnishings": {
+        "type": "string",
+        "required": true,
+        "enum": ["sim", "nao", "parcialmente"],
+        "default": "nao"
+      },
+      "salePrice": { "type": "number", "required": false },
+      "rentPrice": { "type": "number", "required": false },
+      "iptuValue": { "type": "number", "required": false },
+      "acceptsFinancing": { "type": "boolean", "required": true, "default": false },
+      "acceptsExchange": { "type": "boolean", "required": true, "default": false },
+      "negotiable": { "type": "boolean", "required": true, "default": false },
+      "features": {
+        "type": "array",
+        "required": true,
+        "items": { "type": "string", "enum": "PROPERTY_FEATURES (40 valores — functions-shared/domain/real-estate/propertyFeature.enum.ts)" },
+        "default": []
+      },
+      "photos": {
+        "type": "array",
+        "required": true,
+        "items": "string",
+        "default": []
+      },
+      "coverPhotoUrl": { "type": "string", "required": false },
+      "videoUrl": { "type": "string", "required": false },
+      "tourUrl": { "type": "string", "required": false },
+      "registryNumber": { "type": "string", "required": false },
+      "documentationStatus": {
+        "type": "string",
+        "required": false,
+        "enum": ["regularizado", "pendente"]
+      },
+      "iptuNumber": { "type": "string", "required": false },
+      "visibleOnWebsite": { "type": "boolean", "required": true, "default": false },
+      "featured": { "type": "boolean", "required": true, "default": false },
+      "publicDescription": { "type": "string", "required": false },
+      "portals": {
+        "type": "array",
+        "required": true,
+        "items": "string",
+        "default": []
+      },
+      "createdBy": { "type": "string", "required": true },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "company_operationals",
+      "documentId": "= companyId",
+      "note": "Dados operacionais da empresa (workspace). Zod: CompanyOperationalSchema.saveSchema (functions-shared).",
+      "driveUrl": { "type": "string", "required": false, "format": "url" },
+      "metaAdsAccountId": { "type": "string", "required": false },
+      "metaApiKey": { "type": "string", "required": false },
+      "responsibleUids": {
+        "type": "map",
+        "required": false,
+        "fields": {
+          "cronograma": { "type": "string", "required": false, "ref": "admins" },
+          "campanhas": { "type": "string", "required": false, "ref": "admins" },
+          "cs": { "type": "string", "required": false, "ref": "admins" }
+        }
+      },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedBy": { "type": "string", "required": true, "generated": true }
+    },
+    {
+      "collection": "company_users",
+      "documentId": "uid do Firebase Auth",
+      "note": "Zod: CompanyUserSchema.inviteUserSchema (e-mail/companyId) + UserSchema.completeProfileSchema (nome/telefone).",
+      "companyId": { "type": "string", "required": true, "minLength": 1, "ref": "companies", "note": "imutável após o convite" },
+      "name": { "type": "string", "required": true, "minLength": 5, "maxLength": 60 },
+      "email": { "type": "string", "required": true, "format": "email", "maxLength": 60 },
+      "phone": { "type": "string", "required": false, "validator": "checkPhone", "note": "salvo COM máscara canônica `(11) 99999-9999`; validado sobre os dígitos" },
+      "fcmTokens": { "type": "array", "required": false, "items": "string" },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "contracted_services",
+      "documentId": "auto-gerado",
+      "note": "Catálogo de serviços contratáveis. Zod inline em functions-company/handlers/saveContractedService.ts.",
+      "name": { "type": "string", "required": true, "minLength": 1, "maxLength": 60 },
+      "nameIndex": { "type": "string", "required": true, "generated": true, "note": "índice de busca derivado de name" },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "facebook_page_links",
+      "documentId": "= pageId do Facebook",
+      "note": "Índice reverso pageId -> companyId, usado pelo webhook de Lead Ads.",
+      "companyId": { "type": "string", "required": true, "ref": "companies" }
+    },
+    {
+      "collection": "finance_accounts",
+      "documentId": "auto-gerado",
+      "note": "Contas bancárias do financeiro. Zod inline em functions-finance/handlers/saveAccount.ts.",
+      "name": { "type": "string", "required": true, "minLength": 1, "maxLength": 60 },
+      "nameIndex": { "type": "string", "required": true, "generated": true, "note": "índice de busca derivado de name" },
+      "bankCode": { "type": "string", "required": false },
+      "bankName": { "type": "string", "required": false },
+      "agency": { "type": "string", "required": false },
+      "agencyDigit": { "type": "string", "required": false },
+      "accountNumber": { "type": "string", "required": false },
+      "accountDigit": { "type": "string", "required": false },
+      "accountType": {
+        "type": "string",
+        "required": false,
+        "enum": ["corrente", "poupanca"]
+      },
+      "holderName": { "type": "string", "required": false },
+      "holderDocumentType": {
+        "type": "string",
+        "required": false,
+        "enum": ["cpf", "cnpj"]
+      },
+      "holderDocument": { "type": "string", "required": false },
+      "pixKey": { "type": "string", "required": false },
+      "asaasWalletId": { "type": "string", "required": false },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "finance_recurring_accounts",
+      "documentId": "auto-gerado",
+      "note": "Cadastro de conta fixa mensal. Zod: RecurringAccountSchema.saveSchema (functions-finance) — refine: isRecurring=true proíbe endMonth; isRecurring=false exige endMonth >= startMonth.",
+      "type": {
+        "type": "string",
+        "required": true,
+        "enum": ["entrada", "saida"]
+      },
+      "category": {
+        "type": "string",
+        "required": true,
+        "enum": ["receitaRecorrente", "receitaPontual", "receitaVariavel", "custo", "despesa", "proLabore", "imposto"]
+      },
+      "subcategoryId": { "type": "string", "required": false, "ref": "finance_subcategories" },
+      "subcategoryName": { "type": "string", "required": false, "generated": true, "note": "cache denormalizado, não revalidado em rename" },
+      "companyId": { "type": "string", "required": false, "ref": "companies" },
+      "companyName": { "type": "string", "required": false, "maxLength": 60, "note": "cache denormalizado, não revalidado em rename" },
+      "amount": { "type": "number", "required": true, "positive": true },
+      "paymentMethod": {
+        "type": "string",
+        "required": true,
+        "enum": ["pix", "boleto", "transferencia", "cartao"]
+      },
+      "accountId": { "type": "string", "required": true, "minLength": 1, "ref": "finance_accounts" },
+      "accountName": { "type": "string", "required": true, "generated": true, "note": "cache denormalizado, não revalidado em rename" },
+      "day": { "type": "int", "required": true, "min": 1, "max": 31, "note": "clampado ao último dia válido do mês" },
+      "startMonth": { "type": "number", "required": true, "note": "epoch millis do primeiro dia do mês inicial" },
+      "endMonth": { "type": "number", "required": false, "note": "epoch millis; ausente quando isRecurring = true" },
+      "isRecurring": { "type": "boolean", "required": true },
+      "description": { "type": "string", "required": false, "maxLength": 200 },
+      "createdBy": { "type": "string", "required": true },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "finance_settings/general",
+      "documentId": "fixo: 'general'",
+      "note": "Zod inline em functions-finance/handlers/saveFinanceSettings.ts.",
+      "defaultReceivableAccountId": { "type": "string", "required": false, "ref": "finance_accounts" },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "finance_settings/proLabore",
+      "documentId": "fixo: 'proLabore'",
+      "note": "Zod inline em functions-finance/handlers/saveProLaboreSettings.ts.",
+      "percentage": { "type": "number", "required": true, "min": 0, "max": 100, "note": "aplicado sobre o lucro realizado do mês fechado" },
+      "accountId": { "type": "string", "required": true, "ref": "finance_accounts" },
+      "dueDay": { "type": "int", "required": true, "min": 1, "max": 31 },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "finance_subcategories",
+      "documentId": "auto-gerado",
+      "note": "Zod inline em functions-finance/handlers/saveSubcategory.ts.",
+      "categoryType": {
+        "type": "string",
+        "required": true,
+        "enum": ["receitaRecorrente", "receitaPontual", "receitaVariavel", "custo", "despesa", "proLabore", "imposto"]
+      },
+      "name": { "type": "string", "required": true, "minLength": 1, "maxLength": 60 },
+      "nameIndex": { "type": "string", "required": true, "generated": true, "note": "índice de busca derivado de name" },
+      "order": { "type": "number", "required": false },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "finance_transactions",
+      "documentId": "auto-gerado",
+      "note": "Zod: TransactionSchema.saveSchema (functions-finance) — refine: installments e isRecurring são mutuamente exclusivos. status muda por markPaidSchema/unmarkPaidSchema.",
+      "type": {
+        "type": "string",
+        "required": true,
+        "enum": ["entrada", "saida"]
+      },
+      "status": {
+        "type": "string",
+        "required": true,
+        "enum": ["previsto", "realizado"],
+        "generated": true,
+        "note": "definido por markPaid/unmarkPaid, não pelo saveSchema"
+      },
+      "category": {
+        "type": "string",
+        "required": true,
+        "enum": ["receitaRecorrente", "receitaPontual", "receitaVariavel", "custo", "despesa", "proLabore", "imposto"]
+      },
+      "subcategoryId": { "type": "string", "required": false, "ref": "finance_subcategories" },
+      "subcategoryName": { "type": "string", "required": false, "generated": true, "note": "cache denormalizado, não revalidado em rename" },
+      "companyId": { "type": "string", "required": false, "ref": "companies" },
+      "companyName": { "type": "string", "required": false, "maxLength": 60, "note": "cache denormalizado, não revalidado em rename" },
+      "amount": { "type": "number", "required": true, "positive": true },
+      "paymentMethod": {
+        "type": "string",
+        "required": true,
+        "enum": ["pix", "boleto", "transferencia", "cartao"]
+      },
+      "accountId": { "type": "string", "required": true, "minLength": 1, "ref": "finance_accounts" },
+      "accountName": { "type": "string", "required": true, "generated": true, "note": "cache denormalizado, não revalidado em rename" },
+      "dueDate": { "type": "timestamp", "required": true, "note": "recebido como epoch millis" },
+      "accrualDate": { "type": "timestamp", "required": true, "note": "recebido como epoch millis" },
+      "paidDate": { "type": "timestamp", "required": false, "note": "definido por markPaidSchema" },
+      "description": { "type": "string", "required": false, "maxLength": 200 },
+      "groupId": { "type": "string", "required": false, "generated": true, "note": "agrupa parcelamento/recorrência" },
+      "installmentIndex": { "type": "int", "required": false, "positive": true },
+      "installmentTotal": { "type": "int", "required": false, "min": 2, "max": 24, "note": "chega no wire como `installments` (nome diferente do campo salvo)" },
+      "isRecurring": { "type": "boolean", "required": false, "note": "true = grupo recorrente de horizonte aberto, em oposição a parcelado" },
+      "externalId": { "type": "string", "required": false, "note": "id no Asaas quando origin = asaas" },
+      "origin": {
+        "type": "string",
+        "required": true,
+        "enum": ["manual", "asaas", "contas", "auto"],
+        "note": "saveSchema só aceita manual/contas; asaas e auto são definidos pelo backend"
+      },
+      "searchTokens": { "type": "array", "required": true, "items": "string", "generated": true, "note": "prefixos por palavra de companyName/subcategoryName/description, gerados por buildSearchTokens — usado pela busca livre via array-contains" },
+      "createdBy": { "type": "string", "required": true },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "library/hub",
+      "documentId": "fixo: 'hub'",
+      "note": "Contador de sequência dos guias. Documento único — ponto de contenção de escrita.",
+      "guideSequence": { "type": "number", "required": true, "generated": true }
+    },
+    {
+      "collection": "library/hub/guides",
+      "documentId": "auto-gerado",
+      "note": "Zod inline em functions-library/handlers/saveGuide.ts.",
+      "name": { "type": "string", "required": false, "minLength": 5, "maxLength": 20 },
+      "label": { "type": "string", "required": true, "generated": true, "note": "gerado a partir de sequence (ex.: G-001)" },
+      "sequence": { "type": "number", "required": true, "generated": true },
+      "driveUrl": { "type": "string", "required": false },
+      "socialUrl": { "type": "string", "required": false },
+      "intentTags": {
+        "type": "array",
+        "required": true,
+        "items": "string",
+        "default": []
+      },
+      "platformTags": {
+        "type": "array",
+        "required": true,
+        "items": "string",
+        "default": [],
+        "note": "plataforma e formato de gravação unificados neste campo"
+      },
+      "searchTokens": { "type": "array", "required": true, "items": "string", "generated": true, "note": "prefixos por palavra de name/intentTags/platformTags, gerados por buildSearchTokens — usado pela busca livre via array-contains" },
+      "scriptPrompt": { "type": "string", "required": false },
+      "scriptGuide": {
+        "type": "array",
+        "required": false,
+        "items": {
+          "type": "map",
+          "fields": {
+            "id": { "type": "string", "required": true, "minLength": 1 },
+            "title": { "type": "string", "required": true },
+            "content": { "type": "string", "required": true }
+          }
+        }
+      },
+      "assignedCompanyIds": {
+        "type": "array",
+        "required": true,
+        "items": "string",
+        "default": [],
+        "ref": "companies",
+        "note": "relação N:N dentro do documento; consultado por array-contains e cresce com a base de clientes"
+      },
+      "createdBy": { "type": "string", "required": true },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "notifications",
+      "documentId": "auto-gerado",
+      "note": "Entrega por-uid: ler remove o uid de targetUids; quando a lista esvazia o documento é excluído. Escrito só pelo backend — NotificationSchema valida apenas markRead/registerFcmToken.",
+      "targetUids": { "type": "array", "required": true, "items": "string", "note": "uids que ainda não leram; consultado por array-contains" },
+      "type": {
+        "type": "string",
+        "required": true,
+        "enum": ["new-client-task"]
+      },
+      "message": { "type": "string", "required": true },
+      "taskId": { "type": "string", "required": false, "ref": "tasks" },
+      "companyId": { "type": "string", "required": false, "ref": "companies" },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "plans",
+      "documentId": "auto-gerado",
+      "note": "Zod: PlanSchema.saveSchema (functions-plans).",
+      "name": { "type": "string", "required": true, "minLength": 5, "maxLength": 20, "note": "trimmed" },
+      "billingType": {
+        "type": "string",
+        "required": true,
+        "enum": ["mrr", "tcv"]
+      },
+      "value": { "type": "number", "required": true, "positive": true },
+      "features": {
+        "type": "array",
+        "required": true,
+        "items": {
+          "type": "string",
+          "enum": ["schedule", "crm", "real-estate", "library"]
+        }
+      },
+      "taskLimit": { "type": "int", "required": true, "min": 0 },
+      "searchTokens": { "type": "array", "required": true, "items": "string", "generated": true, "note": "prefixos por palavra de name, gerados por buildSearchTokens — usado pela busca livre via array-contains" },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "reviews",
+      "documentId": "auto-gerado",
+      "note": "Zod: ReviewSchema.submitSchema (functions-review).",
+      "companyId": { "type": "string", "required": true, "ref": "companies" },
+      "submittedByUid": { "type": "string", "required": true, "note": "sempre gravado, mesmo com anonymous = true" },
+      "anonymous": { "type": "boolean", "required": true },
+      "stars": { "type": "int", "required": true, "min": 1, "max": 5 },
+      "comment": { "type": "string", "required": false, "maxLength": 1000, "note": "trimmed" },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "task_categories",
+      "documentId": "custom/semântico",
+      "note": "Zod: TaskCategorySchema.saveCategorySchema (functions-task).",
+      "name": { "type": "string", "required": true, "minLength": 3, "maxLength": 30 },
+      "color": { "type": "string", "required": true, "minLength": 1 },
+      "order": { "type": "number", "required": false },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "task_categories/{categoryId}/task_subcategories",
+      "documentId": "auto-gerado",
+      "note": "Zod: TaskCategorySchema.saveSubcategorySchema (functions-task).",
+      "name": { "type": "string", "required": true, "minLength": 3, "maxLength": 30 },
+      "order": { "type": "number", "required": false },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "task_tags",
+      "documentId": "auto-gerado",
+      "note": "Zod: TaskTagSchema.saveSchema (functions-task).",
+      "name": { "type": "string", "required": true, "minLength": 1, "maxLength": 15 },
+      "color": { "type": "string", "required": true, "pattern": "^#[0-9a-fA-F]{6}$", "default": "#94a3b8" },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true }
+    },
+    {
+      "collection": "tasks",
+      "documentId": "auto-gerado",
+      "note": "Zod: TaskSchema.saveSchema (admin) / createClientTaskSchema (cliente). status muda por updateStatusSchema.",
+      "companyId": { "type": "string", "required": true, "minLength": 1, "ref": "companies" },
+      "title": { "type": "string", "required": true, "minLength": 5, "maxLength": 60, "note": "createClientTaskSchema limita a 30" },
+      "description": { "type": "string", "required": true, "maxLength": 300, "default": "" },
+      "categoryId": { "type": "string", "required": true, "minLength": 1, "ref": "task_categories" },
+      "subcategoryId": { "type": "string", "required": false, "ref": "task_subcategories" },
+      "tags": {
+        "type": "array",
+        "required": false,
+        "items": "string",
+        "default": [],
+        "ref": "task_tags",
+        "note": "só o formulário do admin preenche"
+      },
+      "status": { "type": "string", "required": true, "default": "requisitada", "ref": "admin_tasks_board_columns", "note": "FK mole: id da coluna do quadro, validado apenas como string não-vazia" },
+      "dueDate": { "type": "timestamp", "required": true, "note": "recebido como epoch millis; não pode ser anterior ao dia atual" },
+      "assignedTo": {
+        "type": "array",
+        "required": true,
+        "items": "string",
+        "default": [],
+        "ref": "admins"
+      },
+      "referenceLinks": {
+        "type": "array",
+        "required": true,
+        "items": { "type": "string", "format": "url" },
+        "default": []
+      },
+      "referenceImages": {
+        "type": "array",
+        "required": true,
+        "items": "string",
+        "default": []
+      },
+      "hasMedia": { "type": "boolean", "required": true, "generated": true },
+      "createdBy": { "type": "string", "required": true },
+      "createdByName": { "type": "string", "required": false, "note": "preenchido só por createClientTaskSchema" },
+      "createdAt": { "type": "timestamp", "required": true, "generated": true },
+      "updatedAt": { "type": "timestamp", "required": true, "generated": true }
+    }
+  ]
+}

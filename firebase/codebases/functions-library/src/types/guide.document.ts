@@ -17,6 +17,8 @@ export interface GuideDocument {
   intentTags: string[];
   // Plataforma e formato de gravação, unificados num único campo de tags livres.
   platformTags: string[];
+  /** Prefixos por palavra de name/intentTags/platformTags, gerados por `buildSearchTokens` — usado pra busca livre via `array-contains`. */
+  searchTokens?: string[];
   scriptPrompt: string;
   scriptGuide: ScriptGuideBlock[];
   assignedCompanyIds: string[];

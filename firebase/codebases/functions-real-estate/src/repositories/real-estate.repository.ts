@@ -2,9 +2,8 @@ import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/https";
 
 import {
+  buildSearchTokens,
   database,
-  decodeCursor,
-  encodeCursor,
   paginateQuery,
   type OrderByField,
   type PaginatedRequest,
@@ -160,6 +159,7 @@ export class RealEstateRepository {
         payload.createdAt = FieldValue.serverTimestamp();
         payload.status = rest.status ?? "disponivel";
         payload.code = `I-${String(next).padStart(3, "0")}`;
+        payload.searchTokens = buildSearchTokens(payload.code as string);
       }
 
       transaction.set(ref, payload, { merge: true });
@@ -177,44 +177,29 @@ export class RealEstateRepository {
   /**
    * Página da lista de imóveis (infinite scroll). `listByCompany` continua
    * usado pela tela de detalhe (lookup de um item no cache da lista
-   * completa) — aditivo, não substitui.
+   * completa) — aditivo, não substitui. Busca casa contra `searchTokens`
+   * (prefixos por palavra de `code`, gerados por `buildSearchTokens` no
+   * `save`) via `array-contains`.
    */
   static async listPage(
     companyId: string,
     params: PaginatedRequest<RealEstateListFilters>,
   ): Promise<PaginatedResponse<RealEstateDTO>> {
     const { cursor, limit, filters } = params;
-    const query: FirebaseFirestore.Query = this.col(companyId);
+    let query: FirebaseFirestore.Query = this.col(companyId);
     const search = filters?.search?.trim().toLowerCase();
     const mapDoc = (doc: FirebaseFirestore.QueryDocumentSnapshot) =>
       toDTO(doc.id, doc.data() as RealEstateDocument);
 
-    if (!search) {
-      const orderBy: OrderByField[] = [
-        { field: "createdAt", direction: "desc", type: "timestamp" },
-        { field: "__name__", direction: "desc", type: "docId" },
-      ];
-      return paginateQuery({ query, orderBy, cursor, limit, mapDoc });
+    if (search) {
+      query = query.where("searchTokens", "array-contains", search);
     }
 
-    const snap = await query.get();
-    const matches = snap.docs.filter((doc) =>
-      (doc.data() as RealEstateDocument).code?.toLowerCase().includes(search),
-    );
-    matches.sort(
-      (a, b) =>
-        (b.data() as RealEstateDocument).createdAt.toMillis() -
-        (a.data() as RealEstateDocument).createdAt.toMillis(),
-    );
-
-    const offset = cursor ? (decodeCursor(cursor)[0] as number) : 0;
-    const effectiveLimit = Math.min(Math.max(limit, 1), 100);
-    const page = matches.slice(offset, offset + effectiveLimit);
-    const nextOffset = offset + effectiveLimit;
-    const nextCursor =
-      nextOffset < matches.length ? encodeCursor([nextOffset]) : null;
-
-    return { items: page.map(mapDoc), nextCursor };
+    const orderBy: OrderByField[] = [
+      { field: "createdAt", direction: "desc", type: "timestamp" },
+      { field: "__name__", direction: "desc", type: "docId" },
+    ];
+    return paginateQuery({ query, orderBy, cursor, limit, mapDoc });
   }
 
   static async findByCode(

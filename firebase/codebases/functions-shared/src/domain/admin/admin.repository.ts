@@ -10,6 +10,7 @@ import {
 } from "../user/user.dto";
 import { AdminPermission } from "../../types/accessLevel.type";
 import { decodeCursor, encodeCursor } from "../../utils/pagination.util";
+import { buildSearchTokens } from "../../utils/search.util";
 import type {
   PaginatedRequest,
   PaginatedResponse,
@@ -26,6 +27,7 @@ export default class AdminRepository {
       name: data.name,
       email: email,
       phone: data.phone,
+      searchTokens: buildSearchTokens(data.name, email),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -120,7 +122,9 @@ export default class AdminRepository {
    * continua sendo o lookup de conjunto completo usado em vários outros
    * lugares (seletor de responsável, filtro de workspace etc) — aditivo.
    * Não usa `paginateQuery` porque o join com claims do Auth é assíncrono e
-   * só pode rodar depois de saber quais docs entram na página.
+   * só pode rodar depois de saber quais docs entram na página. A busca casa
+   * contra `searchTokens` (prefixos por palavra de name/email, gerados por
+   * `buildSearchTokens` em `create`/`update`) via `array-contains`.
    */
   static async listPage(
     params: PaginatedRequest<{ search?: string }>,
@@ -129,54 +133,34 @@ export default class AdminRepository {
     const search = filters?.search?.trim().toLowerCase();
     const effectiveLimit = Math.min(Math.max(limit, 1), 100);
 
-    if (!search) {
-      let query: FirebaseFirestore.Query = this.adminsCollection
-        .orderBy("createdAt", "desc")
-        .orderBy(FieldPath.documentId(), "desc");
+    let query: FirebaseFirestore.Query = this.adminsCollection;
+    if (search) {
+      query = query.where("searchTokens", "array-contains", search);
+    }
+    query = query
+      .orderBy("createdAt", "desc")
+      .orderBy(FieldPath.documentId(), "desc");
 
-      if (cursor) {
-        const [createdAtMs, docId] = decodeCursor(cursor) as [number, string];
-        query = query.startAfter(Timestamp.fromMillis(createdAtMs), docId);
-      }
-
-      const snap = await query.limit(effectiveLimit + 1).get();
-      const hasMore = snap.docs.length > effectiveLimit;
-      const docs = hasMore ? snap.docs.slice(0, effectiveLimit) : snap.docs;
-      const items = await this.joinWithClaims(docs);
-
-      const lastDoc = docs[docs.length - 1];
-      const nextCursor =
-        hasMore && lastDoc
-          ? encodeCursor([
-              (lastDoc.data() as AdminDocument).createdAt.toMillis(),
-              lastDoc.id,
-            ])
-          : null;
-
-      return { items, nextCursor };
+    if (cursor) {
+      const [createdAtMs, docId] = decodeCursor(cursor) as [number, string];
+      query = query.startAfter(Timestamp.fromMillis(createdAtMs), docId);
     }
 
-    const snap = await this.adminsCollection.get();
-    const matches = snap.docs.filter((doc) => {
-      const data = doc.data() as AdminDocument;
-      return (
-        data.name?.toLowerCase().includes(search) ||
-        data.email?.toLowerCase().includes(search)
-      );
-    });
-    matches.sort(
-      (a, b) =>
-        (b.data() as AdminDocument).createdAt.toMillis() -
-        (a.data() as AdminDocument).createdAt.toMillis(),
-    );
+    const snap = await query.limit(effectiveLimit + 1).get();
+    const hasMore = snap.docs.length > effectiveLimit;
+    const docs = hasMore ? snap.docs.slice(0, effectiveLimit) : snap.docs;
+    const items = await this.joinWithClaims(docs);
 
-    const offset = cursor ? (decodeCursor(cursor)[0] as number) : 0;
-    const page = matches.slice(offset, offset + effectiveLimit);
-    const nextOffset = offset + effectiveLimit;
+    const lastDoc = docs[docs.length - 1];
     const nextCursor =
-      nextOffset < matches.length ? encodeCursor([nextOffset]) : null;
+      hasMore && lastDoc
+        ? encodeCursor([
+            (lastDoc.data() as AdminDocument).createdAt.toMillis(),
+            lastDoc.id,
+          ])
+        : null;
 
-    return { items: await this.joinWithClaims(page), nextCursor };
+    return { items, nextCursor };
   }
 
   static async update({ targetId, ...data }: UpdateProfileDTO) {
@@ -187,9 +171,12 @@ export default class AdminRepository {
       throw new HttpsError("not-found", "Administrador não encontrado!");
     }
 
+    const { email } = doc.data() as AdminDocument;
+
     await ref.set(
       {
         ...data,
+        searchTokens: buildSearchTokens(data.name, email),
         updatedAt: FieldValue.serverTimestamp(),
       },
       {
