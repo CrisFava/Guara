@@ -1,7 +1,11 @@
 import { HttpsError } from "firebase-functions/https";
 import { z } from "zod";
 
-import { onCallHandler, requireCompanyAccess } from "functions-shared";
+import {
+  onCallHandler,
+  requireCompanyAccess,
+  normalizeNullishFilters,
+} from "functions-shared";
 import { RealEstateRepository } from "../repositories/real-estate.repository";
 
 const schema = z.object({
@@ -10,9 +14,9 @@ const schema = z.object({
   limit: z.number().int().min(1).max(100).default(30),
   filters: z
     .object({
-      search: z.string().optional(),
+      search: z.string().nullish(),
     })
-    .optional(),
+    .nullish(),
 });
 
 /**
@@ -29,5 +33,8 @@ export const listRealEstatePageHandler = onCallHandler(async (req) => {
   }
 
   const { companyId } = requireCompanyAccess(req, data.companyId, "aos imóveis");
-  return RealEstateRepository.listPage(companyId, data);
+  return RealEstateRepository.listPage(companyId, {
+    ...data,
+    filters: normalizeNullishFilters(data.filters),
+  });
 });

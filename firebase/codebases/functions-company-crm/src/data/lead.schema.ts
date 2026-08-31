@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { maskPhone } from "functions-shared";
 import {
   BUSINESS_TYPES,
   DEAL_STATUSES,
@@ -24,7 +25,9 @@ export default class LeadSchema {
       .transform((v) => v ?? undefined),
 
     name: z.string().min(1, "Nome obrigatório"),
-    phone: z.string().min(1, "Telefone obrigatório"),
+    // Salvo COM máscara (ver DICTIONARY.md). Leads vindos do webhook de Lead
+    // Ads não passam por aqui — chegam no formato internacional da Meta.
+    phone: z.string().min(1, "Telefone obrigatório").transform(maskPhone),
     email: z
       .email("E-mail inválido")
       .nullish()

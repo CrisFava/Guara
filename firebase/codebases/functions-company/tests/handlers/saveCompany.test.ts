@@ -40,7 +40,8 @@ describe("saveCompanyHandler", () => {
         legalInformation: expect.objectContaining({
           documentNumber: "11.222.333/0001-81",
         }),
-        contact: { email: "contato@empresa.com", phone: "11999999999" },
+        // Entra só com dígitos e é salvo com a máscara canônica.
+        contact: { email: "contato@empresa.com", phone: "(11) 99999-9999" },
         location: expect.objectContaining({ city: "São Paulo", state: "SP" }),
       }),
     );

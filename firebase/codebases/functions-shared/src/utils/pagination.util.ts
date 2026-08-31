@@ -15,6 +15,30 @@ export interface OrderByField {
   type?: "timestamp" | "string" | "number" | "docId";
 }
 
+/**
+ * O SDK cliente do Firebase Callable Functions às vezes serializa valores
+ * `undefined` como `null` na indo pela rede (em vez de omitir a chave), então
+ * o schema zod de cada handler paginado usa `.nullish()` nos filtros pra
+ * aceitar isso — mas os tipos `XListFilters` dos repositórios só declaram
+ * `| undefined`. Normaliza raso pra manter esses tipos simples do lado do
+ * repositório: `null` vira `undefined`, campo por campo.
+ */
+type WithoutNull<T> = { [K in keyof T]: Exclude<T[K], null> };
+
+export function normalizeNullishFilters<T extends Record<string, unknown>>(
+  filters: T | null | undefined,
+): WithoutNull<T> | undefined {
+  if (!filters) {
+    return undefined;
+  }
+  const normalized = {} as WithoutNull<T>;
+  for (const key of Object.keys(filters) as (keyof T)[]) {
+    const value = filters[key];
+    normalized[key] = (value === null ? undefined : value) as WithoutNull<T>[keyof T];
+  }
+  return normalized;
+}
+
 export function encodeCursor(values: CursorValue[]): string {
   return Buffer.from(JSON.stringify(values), "utf8").toString("base64url");
 }

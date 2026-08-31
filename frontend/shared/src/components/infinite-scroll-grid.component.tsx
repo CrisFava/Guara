@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 
+import { useFillViewportHeight } from '../hooks/use-fill-viewport-height.hook';
 import { useInfiniteScrollSentinel } from '../hooks/use-infinite-scroll-sentinel.hook';
 import { InfiniteScrollStatus } from './infinite-scroll-status.component';
 
@@ -40,13 +41,14 @@ export function InfiniteScrollGrid<T>({
     isFetchingNextPage,
     fetchNextPage,
   });
+  const { ref: heightRef, height } = useFillViewportHeight<HTMLDivElement>();
 
   if (!isLoading && !error && items.length === 0 && emptyState) {
     return <>{emptyState}</>;
   }
 
   return (
-    <div>
+    <div ref={heightRef} style={{ maxHeight: height }} className="overflow-y-auto">
       <div className={className}>
         {items.map((item) => (
           <Fragment key={getItemId(item)}>{renderItem(item)}</Fragment>

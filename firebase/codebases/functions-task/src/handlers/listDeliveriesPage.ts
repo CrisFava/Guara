@@ -2,7 +2,11 @@ import { z } from "zod";
 import { HttpsError } from "firebase-functions/https";
 import { logger } from "firebase-functions";
 
-import { onCallHandler, requireAccess } from "functions-shared";
+import {
+  onCallHandler,
+  requireAccess,
+  normalizeNullishFilters,
+} from "functions-shared";
 import { TaskRepository } from "../repositories/task.repository";
 
 const ACCESS = { minAccessLevel: "admin" as const };
@@ -12,9 +16,9 @@ const schema = z.object({
   limit: z.number().int().min(1).max(100).default(30),
   filters: z
     .object({
-      companyIds: z.array(z.string().min(1)).max(30).optional(),
+      companyIds: z.array(z.string().min(1)).max(30).nullish(),
     })
-    .optional(),
+    .nullish(),
 });
 
 /**
@@ -33,7 +37,10 @@ export const listDeliveriesPageHandler = onCallHandler(async (req) => {
     throw new HttpsError("invalid-argument", "Parâmetros inválidos!");
   }
 
-  const result = await TaskRepository.listDeliveriesPage(data);
+  const result = await TaskRepository.listDeliveriesPage({
+    ...data,
+    filters: normalizeNullishFilters(data.filters),
+  });
   logger.info("listDeliveriesPage: retornando N itens", {
     count: result.items.length,
     hasNextPage: result.nextCursor !== null,

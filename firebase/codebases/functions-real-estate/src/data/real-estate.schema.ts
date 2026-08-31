@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { PROPERTY_FEATURES, PROPERTY_TYPES } from "functions-shared";
+import { maskPhone, PROPERTY_FEATURES, PROPERTY_TYPES } from "functions-shared";
 import {
   DOCUMENTATION_STATUSES,
   FURNISHINGS_OPTIONS,
@@ -14,7 +14,11 @@ const ownerSchema = z.object({
     .string()
     .min(5, "Nome do proprietário muito curto")
     .max(50, "Máximo 50 caracteres"),
-  phone: z.string().min(1, "Telefone do proprietário obrigatório"),
+  // Salvo COM máscara (ver DICTIONARY.md).
+  phone: z
+    .string()
+    .min(1, "Telefone do proprietário obrigatório")
+    .transform(maskPhone),
   email: z
     .email("E-mail inválido")
     .nullish()

@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 
+import { useFillViewportHeight } from '../hooks/use-fill-viewport-height.hook';
 import { useInfiniteScrollSentinel } from '../hooks/use-infinite-scroll-sentinel.hook';
 import { InfiniteScrollStatus } from './infinite-scroll-status.component';
 
@@ -57,15 +58,20 @@ export function InfiniteScrollList<T>({
     isFetchingNextPage,
     fetchNextPage,
   });
+  const { ref: heightRef, height } = useFillViewportHeight<HTMLDivElement>();
 
   const showEmptyState =
     !isLoading && !error && rows.length === 0 && !prependRow && emptyState;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <div
+      ref={heightRef}
+      style={{ maxHeight: height }}
+      className="overflow-y-auto overflow-x-auto rounded-xl border border-border"
+    >
       <table className="w-full">
-        <thead>
-          <tr className="border-b border-border bg-bg/60">
+        <thead className="sticky top-0 z-10">
+          <tr className="border-b border-border bg-card">
             {columns.map((column) => (
               <th
                 key={column.key}

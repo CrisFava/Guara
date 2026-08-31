@@ -43,7 +43,9 @@ export function InfiniteScrollStatus({
 
   if (hasItems && !hasNextPage) {
     return (
-      <div className="py-4 text-center text-[12px] text-text-sub">Fim da lista</div>
+      <div className="flex justify-center py-4">
+        <div className="h-1 w-1 rounded-full bg-border" />
+      </div>
     );
   }
 

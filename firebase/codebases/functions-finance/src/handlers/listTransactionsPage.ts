@@ -2,7 +2,11 @@ import { z } from "zod";
 import { HttpsError } from "firebase-functions/https";
 import { logger } from "firebase-functions";
 
-import { onCallHandler, requireAccess } from "functions-shared";
+import {
+  onCallHandler,
+  requireAccess,
+  normalizeNullishFilters,
+} from "functions-shared";
 import { TransactionRepository } from "../repositories/transaction.repository";
 import { FINANCE_CATEGORY_TYPES } from "../types/category.type";
 import { TRANSACTION_TYPES } from "../types/transaction.document";
@@ -17,14 +21,14 @@ const schema = z.object({
   limit: z.number().int().min(1).max(100).default(30),
   filters: z
     .object({
-      type: z.enum(TRANSACTION_TYPES).optional(),
-      category: z.enum(FINANCE_CATEGORY_TYPES).optional(),
-      status: z.enum(["previsto", "realizado", "atrasado"]).optional(),
-      periodStart: z.number().optional(),
-      periodEnd: z.number().optional(),
-      search: z.string().optional(),
+      type: z.enum(TRANSACTION_TYPES).nullish(),
+      category: z.enum(FINANCE_CATEGORY_TYPES).nullish(),
+      status: z.enum(["previsto", "realizado", "atrasado"]).nullish(),
+      periodStart: z.number().nullish(),
+      periodEnd: z.number().nullish(),
+      search: z.string().nullish(),
     })
-    .optional(),
+    .nullish(),
 });
 
 /**
@@ -44,7 +48,10 @@ export const listTransactionsPageHandler = onCallHandler(async (req) => {
     throw new HttpsError("invalid-argument", "Parâmetros inválidos!");
   }
 
-  const result = await TransactionRepository.listPage(data);
+  const result = await TransactionRepository.listPage({
+    ...data,
+    filters: normalizeNullishFilters(data.filters),
+  });
   logger.info("listTransactionsPage: retornando N itens", {
     count: result.items.length,
     hasNextPage: result.nextCursor !== null,

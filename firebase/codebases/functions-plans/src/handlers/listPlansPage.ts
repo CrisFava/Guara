@@ -2,7 +2,11 @@ import { z } from "zod";
 import { HttpsError } from "firebase-functions/https";
 import { logger } from "firebase-functions";
 
-import { onCallHandler, requireAccess } from "functions-shared";
+import {
+  onCallHandler,
+  requireAccess,
+  normalizeNullishFilters,
+} from "functions-shared";
 import { PlanRepository } from "../repositories/plan.repository";
 
 const ACCESS = {
@@ -15,9 +19,9 @@ const schema = z.object({
   limit: z.number().int().min(1).max(100).default(30),
   filters: z
     .object({
-      search: z.string().optional(),
+      search: z.string().nullish(),
     })
-    .optional(),
+    .nullish(),
 });
 
 /**
@@ -34,7 +38,10 @@ export const listPlansPageHandler = onCallHandler(async (req) => {
     throw new HttpsError("invalid-argument", "Parâmetros inválidos!");
   }
 
-  const result = await PlanRepository.listPage(data);
+  const result = await PlanRepository.listPage({
+    ...data,
+    filters: normalizeNullishFilters(data.filters),
+  });
   logger.info("listPlansPage: retornando N itens", {
     count: result.items.length,
     hasNextPage: result.nextCursor !== null,

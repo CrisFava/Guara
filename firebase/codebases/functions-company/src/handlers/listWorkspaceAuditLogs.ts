@@ -24,9 +24,9 @@ const schema = z.object({
   limit: z.number().int().min(1).max(100).default(50),
   filters: z
     .object({
-      companyIds: z.array(z.string().min(1)).max(50).optional(),
+      companyIds: z.array(z.string().min(1)).max(50).nullish(),
     })
-    .optional(),
+    .nullish(),
 });
 
 /** Busca um teto por empresa pra depois mesclar/ordenar — não é o valor final da página, só o suficiente pra cobrir algumas páginas seguidas sem refazer a query. */

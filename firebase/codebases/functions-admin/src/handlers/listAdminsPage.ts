@@ -2,7 +2,12 @@ import { z } from "zod";
 import { HttpsError } from "firebase-functions/https";
 import { logger } from "firebase-functions";
 
-import { onCallHandler, AdminRepository, requireAccess } from "functions-shared";
+import {
+  onCallHandler,
+  AdminRepository,
+  requireAccess,
+  normalizeNullishFilters,
+} from "functions-shared";
 
 const ACCESS = {
   minAccessLevel: "admin" as const,
@@ -13,9 +18,9 @@ const schema = z.object({
   limit: z.number().int().min(1).max(100).default(30),
   filters: z
     .object({
-      search: z.string().optional(),
+      search: z.string().nullish(),
     })
-    .optional(),
+    .nullish(),
 });
 
 /**
@@ -34,7 +39,10 @@ export const listAdminsPageHandler = onCallHandler(async (req) => {
     throw new HttpsError("invalid-argument", "Parâmetros inválidos!");
   }
 
-  const result = await AdminRepository.listPage(data);
+  const result = await AdminRepository.listPage({
+    ...data,
+    filters: normalizeNullishFilters(data.filters),
+  });
   logger.info("listAdminsPage: retornando N itens", {
     count: result.items.length,
     hasNextPage: result.nextCursor !== null,
