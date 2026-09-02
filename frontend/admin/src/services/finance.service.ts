@@ -103,7 +103,7 @@ export default class FinanceService {
   private static deleteAccountCallable = httpsCallable<
     { accountId: string },
     void
-  >(functions, 'deleteAccountHandler');
+  >(functions, 'deleteFinanceAccountHandler');
 
   private static getAsaasSettingsCallable = httpsCallable<void, AsaasSettings>(
     functions,

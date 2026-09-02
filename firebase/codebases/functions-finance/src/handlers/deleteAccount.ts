@@ -19,7 +19,7 @@ const schema = z.object({
  * Auth: requireAccess(req, {minAccessLevel:"admin", permissions:["manage-finance"]}).
  * Schema: inline z.object({accountId}).
  */
-export const deleteAccountHandler = onCallHandler(async (req) => {
+export const deleteFinanceAccountHandler = onCallHandler(async (req) => {
   requireAccess(req, ACCESS);
 
   const { success, data, error } = schema.safeParse(req.data);
