@@ -1,7 +1,7 @@
 import { httpsCallable } from 'firebase/functions';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 import type { ContractedService } from '@/models/contracted-service.model';
-import { functions } from '@/utils/firebase.util';
 
 export default class ContractedServiceService {
   private static listContractedServicesCallable = httpsCallable<
@@ -19,9 +19,7 @@ export default class ContractedServiceService {
     return result.data;
   }
 
-  static async saveContractedService(
-    name: string,
-  ): Promise<ContractedService> {
+  static async saveContractedService(name: string): Promise<ContractedService> {
     const result = await this.saveContractedServiceCallable({ name });
     return result.data;
   }

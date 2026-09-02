@@ -11,15 +11,15 @@ import {
   getDownloadURL,
   deleteObject,
 } from 'firebase/storage';
-
-import type { UserProfile } from '@/models/user-profile.model';
-import FcmService from '@/services/fcm.service';
+import type { UserProfile } from 'frontend-shared/models/user-profile.model';
 import type {
   CompleteAccountDTO,
   DeleteAccountDTO,
   UpdateAccountDTO,
-} from '@/types/dtos/user.dto';
-import { auth, functions, storage } from '@/utils/firebase.util';
+} from 'frontend-shared/types/dtos/user.dto';
+import { auth, functions, storage } from 'frontend-shared/utils/firebase.util';
+
+import FcmService from '@/services/fcm.service';
 
 export default class UserService {
   private static getMeCallable = httpsCallable<void, UserProfile>(

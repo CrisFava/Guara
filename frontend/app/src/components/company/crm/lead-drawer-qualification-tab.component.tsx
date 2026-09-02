@@ -1,15 +1,15 @@
+import {
+  PAYMENT_METHODS,
+  PAYMENT_METHOD_LABELS,
+  TEMPERATURES,
+  TEMPERATURE_LABELS,
+} from 'frontend-shared/models/lead.model';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 
 import type { FormValues } from './lead-drawer.component';
 
 import { FormInput } from '@/components/ui/form-input.component';
 import { FormSelect } from '@/components/ui/form-select.component';
-import {
-  PAYMENT_METHODS,
-  PAYMENT_METHOD_LABELS,
-  TEMPERATURES,
-  TEMPERATURE_LABELS,
-} from '@/models/lead.model';
 
 export function LeadQualificationTab() {
   const { register, control } = useFormContext<FormValues>();

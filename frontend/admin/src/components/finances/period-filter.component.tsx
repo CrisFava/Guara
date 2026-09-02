@@ -1,6 +1,11 @@
+import {
+  fromDateInput,
+  fromMonthInput,
+  toDateInput,
+  toMonthInput,
+} from 'frontend-shared/utils/date.util';
 import { MdChevronLeft, MdChevronRight } from 'react-icons/md';
 
-import { fromDateInput, fromMonthInput, toDateInput, toMonthInput } from '@/utils/date.util';
 
 export type PeriodGranularity = 'dia' | 'mes' | 'ano';
 
@@ -30,7 +35,10 @@ export function currentMonthPeriod(): PeriodValue {
 }
 
 /** Intervalo [start, end) em ms correspondente ao período. */
-export function getPeriodRange(value: PeriodValue): { start: number; end: number } {
+export function getPeriodRange(value: PeriodValue): {
+  start: number;
+  end: number;
+} {
   const d = new Date(value.anchor);
   if (value.granularity === 'dia') {
     return {
@@ -55,16 +63,26 @@ export function isWithinPeriod(dateMs: number, value: PeriodValue): boolean {
   return dateMs >= start && dateMs < end;
 }
 
-export function shiftPeriod(value: PeriodValue, direction: 1 | -1): PeriodValue {
+export function shiftPeriod(
+  value: PeriodValue,
+  direction: 1 | -1,
+): PeriodValue {
   const d = new Date(value.anchor);
   if (value.granularity === 'dia') {
     return {
       ...value,
-      anchor: new Date(d.getFullYear(), d.getMonth(), d.getDate() + direction).getTime(),
+      anchor: new Date(
+        d.getFullYear(),
+        d.getMonth(),
+        d.getDate() + direction,
+      ).getTime(),
     };
   }
   if (value.granularity === 'ano') {
-    return { ...value, anchor: new Date(d.getFullYear() + direction, 0, 1).getTime() };
+    return {
+      ...value,
+      anchor: new Date(d.getFullYear() + direction, 0, 1).getTime(),
+    };
   }
   return {
     ...value,
@@ -126,7 +144,8 @@ export function PeriodFilter({ value, onChange }: Props) {
             type="date"
             value={toDateInput(value.anchor)}
             onChange={(e) =>
-              e.target.value && onChange({ ...value, anchor: fromDateInput(e.target.value) })
+              e.target.value &&
+              onChange({ ...value, anchor: fromDateInput(e.target.value) })
             }
             className={jumpInputClass}
           />
@@ -137,7 +156,8 @@ export function PeriodFilter({ value, onChange }: Props) {
             type="month"
             value={toMonthInput(value.anchor)}
             onChange={(e) =>
-              e.target.value && onChange({ ...value, anchor: fromMonthInput(e.target.value) })
+              e.target.value &&
+              onChange({ ...value, anchor: fromMonthInput(e.target.value) })
             }
             className={jumpInputClass}
           />

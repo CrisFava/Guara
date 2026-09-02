@@ -1,10 +1,9 @@
 import { httpsCallable } from 'firebase/functions';
-
 import type {
   CompanyInternalTask,
   SaveCompanyInternalTaskDTO,
-} from '@/models/company-internal-task.model';
-import { functions } from '@/utils/firebase.util';
+} from 'frontend-shared/models/company-internal-task.model';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 export default class CompanyInternalTaskService {
   private static listCallable = httpsCallable<

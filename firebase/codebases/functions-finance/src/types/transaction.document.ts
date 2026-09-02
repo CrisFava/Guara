@@ -16,7 +16,12 @@ export const PAYMENT_METHODS = [
 ] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-export const TRANSACTION_ORIGINS = ["manual", "asaas", "contas"] as const;
+export const TRANSACTION_ORIGINS = [
+  "manual",
+  "asaas",
+  "contas",
+  "auto",
+] as const;
 export type TransactionOrigin = (typeof TRANSACTION_ORIGINS)[number];
 
 export interface TransactionDocument {
@@ -42,6 +47,8 @@ export interface TransactionDocument {
   isRecurring?: boolean;
   externalId?: string;
   origin: TransactionOrigin;
+  /** Prefixos por palavra de companyName/subcategoryName/description, gerados por `buildSearchTokens` — usado pra busca livre via `array-contains`. */
+  searchTokens?: string[];
 
   createdBy: string;
   createdAt: Timestamp;

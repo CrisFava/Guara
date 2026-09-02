@@ -4,10 +4,10 @@ import { getToken, onMessage } from 'firebase/messaging';
 import { useEffect, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
 
-import { useAuth } from '@/contexts/auth.context';
+import { useAuth } from '../contexts/auth.context';
 import { notificationKeys } from '@/queries/notification.queries';
 import FcmService from '@/services/fcm.service';
-import { FCM_VAPID_KEY, getMessagingClient } from '@/utils/firebase.util';
+import { FCM_VAPID_KEY, getMessagingClient } from '../utils/firebase.util';
 
 interface FcmNotificationsProviderProps {
   children: ReactNode;

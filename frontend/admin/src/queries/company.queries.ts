@@ -1,12 +1,19 @@
 import {
+  infiniteQueryOptions,
   queryOptions,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import type { SaveCompanyOperationalDTO } from 'frontend-shared/models/company-operational.model';
+import type {
+  Company,
+  SaveCompanyDTO,
+} from 'frontend-shared/models/company.model';
 
-import type { SaveCompanyOperationalDTO } from '@/models/company-operational.model';
-import type { Company, SaveCompanyDTO } from '@/models/company.model';
+import type { CompanyListFilters } from '@/services/company.service';
 import CompanyService from '@/services/company.service';
+
+const COMPANIES_PAGE_SIZE = 30;
 
 export const companyKeys = {
   all: ['companies'] as const,
@@ -28,6 +35,25 @@ export const companiesQueryOptions = () =>
     staleTime: 5 * 60_000,
   });
 
+/**
+ * Lista paginada, usada só pela tela de gestão de Companies. `companiesQueryOptions`
+ * acima (lista completa) continua sendo o lookup usado por filtro de workspace,
+ * seletores em financeiro/library etc — não migrar esses consumidores pra cá.
+ */
+export const companiesInfiniteQueryOptions = (filters: CompanyListFilters) =>
+  infiniteQueryOptions({
+    queryKey: [...companyKeys.lists(), 'infinite', filters] as const,
+    queryFn: ({ pageParam }) =>
+      CompanyService.listCompaniesPage({
+        cursor: pageParam,
+        limit: COMPANIES_PAGE_SIZE,
+        filters,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 60_000,
+  });
+
 export const companyDetailQueryOptions = (companyId: string) =>
   queryOptions({
     queryKey: companyKeys.detail(companyId),
@@ -40,10 +66,20 @@ export const auditLogsQueryOptions = (companyId: string) =>
     queryFn: () => CompanyService.listAuditLogs(companyId),
   });
 
-export const workspaceAuditLogsQueryOptions = (companyIds: string[]) =>
-  queryOptions({
+const WORKSPACE_AUDIT_LOGS_PAGE_SIZE = 50;
+
+export const workspaceAuditLogsInfiniteQueryOptions = (companyIds: string[]) =>
+  infiniteQueryOptions({
     queryKey: companyKeys.workspaceAuditLogs(companyIds),
-    queryFn: () => CompanyService.listWorkspaceAuditLogs(companyIds),
+    queryFn: ({ pageParam }) =>
+      CompanyService.listWorkspaceAuditLogsPage({
+        cursor: pageParam,
+        limit: WORKSPACE_AUDIT_LOGS_PAGE_SIZE,
+        filters: companyIds.length > 0 ? { companyIds } : undefined,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 60_000,
   });
 
 export const operationalRecordQueryOptions = (companyId: string) =>

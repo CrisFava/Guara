@@ -5,9 +5,12 @@ import {
   MdOutlinePeople,
 } from 'react-icons/md';
 
-import type { StaleCompany } from '@/utils/dashboard-insights.util';
-
 const STALE_PREVIEW_LIMIT = 5;
+
+export interface StaleCompanySummary {
+  companyId: string;
+  displayName: string;
+}
 
 interface StatCardProps {
   icon: React.ElementType;
@@ -51,10 +54,7 @@ function StatCard({
       {items && items.length > 0 && (
         <ul className="mt-2 space-y-1 border-t border-border/60 pt-2">
           {items.map((item) => (
-            <li
-              key={item}
-              className="truncate text-[11px] text-text-sub"
-            >
+            <li key={item} className="truncate text-[11px] text-text-sub">
               {item}
             </li>
           ))}
@@ -71,13 +71,11 @@ function StatCard({
 
 interface Props {
   taskCount: number;
-  staleCompanies: StaleCompany[];
+  staleCompanies: StaleCompanySummary[];
 }
 
 export function AttentionWidget({ taskCount, staleCompanies }: Props) {
-  const staleClientIds = staleCompanies
-    .map((s) => s.company.companyId)
-    .join(',');
+  const staleClientIds = staleCompanies.map((s) => s.companyId).join(',');
 
   return (
     <div className="mb-5 grid grid-cols-1 gap-2.5 sm:mb-6 sm:grid-cols-2 sm:gap-3">
@@ -97,7 +95,7 @@ export function AttentionWidget({ taskCount, staleCompanies }: Props) {
         search={{ clients: staleClientIds }}
         items={staleCompanies
           .slice(0, STALE_PREVIEW_LIMIT)
-          .map((s) => s.company.displayName)}
+          .map((s) => s.displayName)}
       />
     </div>
   );

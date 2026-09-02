@@ -1,4 +1,4 @@
-import type { TaskCategory } from '@/models/task.model';
+import type { TaskCategory } from 'frontend-shared/models/task.model';
 
 export interface DraftSubcategory {
   subcategoryId?: string;
@@ -58,7 +58,11 @@ export function isDraftDirty(
     if (!cat.categoryId || !orig) {
       return true;
     }
-    if (orig.name !== cat.name || orig.color !== cat.color || orig.order !== i) {
+    if (
+      orig.name !== cat.name ||
+      orig.color !== cat.color ||
+      orig.order !== i
+    ) {
       return true;
     }
     if (
@@ -69,7 +73,9 @@ export function isDraftDirty(
     }
     for (let j = 0; j < cat.subcategories.length; j++) {
       const sub = cat.subcategories[j];
-      const origSub = orig.subcategories.find((s) => s.subcategoryId === sub.subcategoryId);
+      const origSub = orig.subcategories.find(
+        (s) => s.subcategoryId === sub.subcategoryId,
+      );
       if (!sub.subcategoryId || !origSub) {
         return true;
       }

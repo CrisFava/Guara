@@ -13,6 +13,9 @@ import type { ErrorComponentProps } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { FirebaseError } from 'firebase/app';
 import { signOut } from 'firebase/auth';
+import { GlobalLoadingOverlay } from 'frontend-shared/components/global-loading-overlay.component';
+import { FcmNotificationsProvider } from 'frontend-shared/providers/fcm-notifications.provider';
+import { NotificationsProvider } from 'frontend-shared/providers/notifications.provider';
 import { useEffect } from 'react';
 import { MdOutlineReportProblem, MdOutlineSearchOff } from 'react-icons/md';
 import { ToastContainer } from 'react-toastify';
@@ -23,10 +26,8 @@ import appCss from '../styles.css?url';
 
 const COMPANY_PATH_RE = /^\/company\/([^/]+)/;
 
-import { FcmNotificationsProvider } from '@/providers/fcm-notifications.provider';
-import { NotificationsProvider } from '@/providers/notifications.provider';
-import { ThemeProvider } from '@/providers/theme.provider';
-import { auth } from '@/utils/firebase.util';
+import { ThemeProvider } from 'frontend-shared/providers/theme.provider';
+import { auth } from 'frontend-shared/utils/firebase.util';
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
@@ -189,6 +190,7 @@ function RootComponent() {
         <NotificationsProvider>
           <ThemeProvider>
             <Outlet />
+            <GlobalLoadingOverlay />
           </ThemeProvider>
         </NotificationsProvider>
       </FcmNotificationsProvider>

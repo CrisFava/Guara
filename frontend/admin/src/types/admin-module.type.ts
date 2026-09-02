@@ -1,6 +1,6 @@
+import type { AdminPermission } from 'frontend-shared/types/permissions.type';
 import type { ElementType } from 'react';
 
-import type { AdminPermission } from '@/types/permissions.type';
 
 export type AdminModule = {
   icon: ElementType;

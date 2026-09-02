@@ -17,6 +17,8 @@ export interface PlanDocument {
   value: number;
   features: PlanFeature[];
   taskLimit: number;
+  /** Prefixos por palavra de name, gerados por `buildSearchTokens` — usado pra busca livre via `array-contains`. */
+  searchTokens?: string[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

@@ -101,6 +101,9 @@ describe("FacebookAdsIntegrationRepository", () => {
             forms: [],
           },
         ],
+        adAccounts: [],
+        selectedAdAccountId: null,
+        adAccountsFetchFailed: false,
         connectedBy: UID,
         connectedAt: connectedAt.toMillis(),
         updatedAt: updatedAt.toMillis(),
@@ -161,6 +164,17 @@ describe("FacebookAdsIntegrationRepository", () => {
               forms: [],
             },
           ],
+          adAccounts: [
+            {
+              adAccountId: "act_123456789",
+              name: "Conta Principal",
+              currency: "BRL",
+              balance: 1500.5,
+              accountStatus: 1,
+            },
+          ],
+          selectedAdAccountId: "act_123456789",
+          adAccountsFetchFailed: false,
         },
       );
 
@@ -211,9 +225,55 @@ describe("FacebookAdsIntegrationRepository", () => {
         fbUserName: "Ana Paula Ferreira",
         secretRef: `projects/activeimob-74a7d/secrets/facebook-ads-token-${COMPANY_ID}`,
         pages: [],
+        adAccounts: [],
+        selectedAdAccountId: null,
+        adAccountsFetchFailed: false,
       });
 
       expect(mockBatch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("selectAdAccount", () => {
+    it("grava selectedAdAccountId e devolve o DTO atualizado", async () => {
+      const savedAt = Timestamp.fromMillis(1755043200000);
+      mockDocSet.mockResolvedValueOnce(undefined);
+      mockDocGet.mockResolvedValueOnce({
+        exists: true,
+        data: () => ({
+          companyId: COMPANY_ID,
+          connected: true,
+          fbUserId: "10159876543210987",
+          fbUserName: "Ana Paula Ferreira",
+          secretRef: `projects/activeimob-74a7d/secrets/facebook-ads-token-${COMPANY_ID}`,
+          pages: [],
+          adAccounts: [
+            {
+              adAccountId: "act_111",
+              name: "Conta 1",
+              currency: "BRL",
+              balance: 0,
+              accountStatus: 1,
+            },
+          ],
+          selectedAdAccountId: "act_111",
+          adAccountsFetchFailed: false,
+          connectedBy: UID,
+          connectedAt: savedAt,
+          updatedAt: savedAt,
+        }),
+      });
+
+      const result = await FacebookAdsIntegrationRepository.selectAdAccount(
+        COMPANY_ID,
+        "act_111",
+      );
+
+      expect(mockDocSet).toHaveBeenCalledWith(
+        expect.objectContaining({ selectedAdAccountId: "act_111" }),
+        { merge: true },
+      );
+      expect(result.selectedAdAccountId).toBe("act_111");
     });
   });
 });

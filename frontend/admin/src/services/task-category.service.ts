@@ -1,12 +1,11 @@
 import { httpsCallable } from 'firebase/functions';
-
 import type {
   SaveTaskCategoryDTO,
   SaveTaskSubcategoryDTO,
   TaskCategory,
   TaskTag,
-} from '@/models/task.model';
-import { functions } from '@/utils/firebase.util';
+} from 'frontend-shared/models/task.model';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 export default class TaskCategoryService {
   private static listCategoriesCallable = httpsCallable<void, TaskCategory[]>(
@@ -73,10 +72,10 @@ export default class TaskCategoryService {
     TaskTag
   >(functions, 'saveTaskTagHandler');
 
-  private static deleteTagCallable = httpsCallable<
-    { tagId: string },
-    boolean
-  >(functions, 'deleteTaskTagHandler');
+  private static deleteTagCallable = httpsCallable<{ tagId: string }, boolean>(
+    functions,
+    'deleteTaskTagHandler',
+  );
 
   static async listTags(): Promise<TaskTag[]> {
     const r = await this.listTagsCallable();

@@ -1,14 +1,15 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
+import { formatPhone } from 'frontend-shared/formatters/formatPhone';
+import type { Company } from 'frontend-shared/models/company.model';
 import { MdOpenInNew } from 'react-icons/md';
 
 import { AdminPageContainer } from '@/components/ui/page-container.component';
 import { Spinner } from '@/components/ui/spinner.component';
 import { ClientsList } from '@/components/workspace/clients/clients-list.component';
 import { OperationalRecordForm } from '@/components/workspace/clients/operational-record-form.component';
-import { formatPhone } from '@/formatters/formatPhone';
 import { useWorkspaceFilter } from '@/hooks/use-workspace-filter.hook';
-import type { Company } from '@/models/company.model';
 import { adminsQueryOptions } from '@/queries/admin.queries';
 import {
   companiesQueryOptions,
@@ -28,7 +29,11 @@ export const Route = createFileRoute('/_private/workspace/clients')({
 function WorkspaceClients() {
   const { selectedCompanyIds, isSingleClient, singleClient } =
     useWorkspaceFilter();
-  const { data: companies } = useSuspenseQuery(companiesQueryOptions());
+  const {
+    data: companies,
+    isFetching,
+    refetch,
+  } = useSuspenseQuery(companiesQueryOptions());
 
   const scopedCompanies =
     selectedCompanyIds.length === 0
@@ -41,15 +46,22 @@ function WorkspaceClients() {
         <SingleClientRecord client={singleClient} />
       ) : (
         <>
-          <div className="mb-6">
-            <h2 className="text-2xl font-black tracking-tight text-text sm:text-3xl">
-              Clientes
-            </h2>
-            <p className="mt-2 text-[13px] text-text-sub">
-              {selectedCompanyIds.length > 1
-                ? `${selectedCompanyIds.length} clientes selecionados — escolha um para abrir o registro operacional`
-                : 'Registro operacional de cada cliente — escolha um para abrir'}
-            </p>
+          <div className="mb-6 flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-black tracking-tight text-text sm:text-3xl">
+                Clientes
+              </h2>
+              <p className="mt-2 text-[13px] text-text-sub">
+                {selectedCompanyIds.length > 1
+                  ? `${selectedCompanyIds.length} clientes selecionados — escolha um para abrir o registro operacional`
+                  : 'Registro operacional de cada cliente — escolha um para abrir'}
+              </p>
+            </div>
+            <RefreshButton
+              onRefresh={() => refetch()}
+              isRefreshing={isFetching}
+              className="shrink-0"
+            />
           </div>
 
           <ClientsList companies={scopedCompanies} />

@@ -1,4 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { useTheme } from 'frontend-shared/contexts/theme.context';
 import { useState } from 'react';
 import {
   MdMenu,
@@ -10,8 +12,6 @@ import {
 import { NotificationBell } from '@/components/layout/notification-bell.component';
 import { UserAvatar } from '@/components/ui/user-avatar.component';
 import { ProfileModal } from '@/components/user/profile-modal.component';
-import { useAuth } from '@/contexts/auth.context';
-import { useTheme } from '@/contexts/theme.context';
 import { useSignoutMutation } from '@/queries/user.queries';
 
 interface TopbarProps {

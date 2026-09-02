@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { deleteSession } from 'frontend-shared/server/session';
 import { useEffect } from 'react';
 
 import { Spinner } from '@/components/ui/spinner.component';
-import { deleteSession } from '@/server/session';
 import UserService from '@/services/user.service';
 
 export const Route = createFileRoute('/auth/logout')({

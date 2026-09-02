@@ -1,7 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
-
-import type { Notification } from '@/models/notification.model';
-import { functions } from '@/utils/firebase.util';
+import type { Notification } from 'frontend-shared/models/notification.model';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 export default class NotificationService {
   private static listCallable = httpsCallable<void, Notification[]>(

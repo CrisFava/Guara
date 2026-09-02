@@ -1,12 +1,13 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { getSessionUser } from 'frontend-shared/server/session';
+import { auth } from 'frontend-shared/utils/firebase.util';
 
 import { Topbar } from '@/components/layout/topbar.component';
 import { SettingsModal } from '@/components/settings/settings-modal.component';
 import { SettingsModalProvider } from '@/providers/settings-modal.provider';
-import { getSessionUser } from '@/server/session';
 import type { RouteAccessLevel } from '@/types/route-access.type';
 import { checkRouteAccess } from '@/utils/checkRouteAccess.util';
-import { auth } from '@/utils/firebase.util';
+
 
 const ROUTE_ACCESS: RouteAccessLevel = {
   minAccessLevel: 'admin',

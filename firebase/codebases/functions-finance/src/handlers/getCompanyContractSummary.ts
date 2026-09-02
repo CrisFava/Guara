@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { CompanyRepository, onCallHandler, requireAccess } from "functions-shared";
 import { SubcategoryRepository } from "../repositories/subcategory.repository";
+import { CONTRACT_SUBCATEGORY } from "../utils/contract-subcategory.const";
 
 const ACCESS = {
   minAccessLevel: "admin" as const,
@@ -12,12 +13,6 @@ const ACCESS = {
 const schema = z.object({
   companyId: z.string().min(1, "companyId obrigatório"),
 });
-
-/** Nome/categoria da subcategoria que representa cada tipo de contrato — criada sob demanda. */
-const CONTRACT_SUBCATEGORY = {
-  mrr: { category: "receitaRecorrente" as const, name: "MRR" },
-  tcv: { category: "receitaPontual" as const, name: "TCV" },
-};
 
 /**
  * Resume o contrato (financial) de uma empresa pra prefill do modal de Contas a Receber —

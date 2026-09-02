@@ -1,15 +1,27 @@
 // validations
 export { assertUniqueField } from "./validations/assertUniqueField";
+export { maskPhone, stripMask } from "./validations/mask.util";
+export { checkPhone } from "./validations/checkPhone";
 
 // utils
 export { onCallHandler } from "./utils/onCallHandler.util";
+export { onRequestHandler } from "./utils/onRequestHandler.util";
 export { requireAccess } from "./utils/requireAccess.util";
 export { requireCompanyAccess } from "./utils/requireCompanyAccess.util";
 export { getAuthenticatedUser } from "./utils/getAuthenticatedUser.util";
 export { auth, database, bucket } from "./utils/firebase";
+export {
+  encodeCursor,
+  decodeCursor,
+  paginateQuery,
+  normalizeNullishFilters,
+} from "./utils/pagination.util";
+export type { OrderByField } from "./utils/pagination.util";
+export { buildSearchTokens } from "./utils/search.util";
 
 // types
 export type { UserAccessLevel } from "./types/accessLevel.type";
+export type { PaginatedRequest, PaginatedResponse } from "./types/pagination.type";
 
 // enums
 export { AuditAction } from "./enums/auditAction.enum";
@@ -29,6 +41,7 @@ export { AdminAccessLevels } from "./domain/admin/accessLevels.const";
 export { default as CompanySchema } from "./domain/company/company.schema";
 export type { CompanyAuditDocument } from "./domain/company/company-audit.document";
 export { CompanyRepository } from "./domain/company/company.repository";
+export type { CompanyListFilters } from "./domain/company/company.repository";
 export { AuditRepository } from "./domain/company/audit.repository";
 export { default as CompanyOperationalSchema } from "./domain/company/company-operational.schema";
 export { CompanyOperationalRepository } from "./domain/company/company-operational.repository";
@@ -76,8 +89,15 @@ export type {
 
 // domain: meta-integration (usado por meta-integration)
 export type {
+  FacebookAdAccountIntegration,
   FacebookAdsIntegrationDocument,
   FacebookLeadFormMapping,
   FacebookPageIntegration,
   FacebookPageLinkDocument,
 } from "./domain/meta-integration/facebook-ads-integration.document";
+export type {
+  FacebookAdsDailyInsightDocument,
+  FacebookAdsInsightsSnapshotDocument,
+  FacebookAdsSyncErrorCode,
+  FacebookCampaignInsight,
+} from "./domain/meta-integration/facebook-ads-insights.document";

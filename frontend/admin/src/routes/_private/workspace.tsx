@@ -6,6 +6,7 @@ import {
   useRouterState,
   useSearch,
 } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
 import { useState } from 'react';
 import {
   MdOutlineDashboard,
@@ -23,7 +24,6 @@ import {
 import type { SidebarNavItem } from '@/components/layout/sidebar.component';
 import { Sidebar } from '@/components/layout/sidebar.component';
 import { ClientFilter } from '@/components/workspace/client-filter.component';
-import { useAuth } from '@/contexts/auth.context';
 import { useSettingsModal } from '@/contexts/settings-modal.context';
 import { companiesQueryOptions } from '@/queries/company.queries';
 import type { RouteAccessLevel } from '@/types/route-access.type';
@@ -44,12 +44,41 @@ interface WorkspaceSearchParams {
 }
 
 const TABS: SidebarNavItem[] = [
-  { key: 'overview', icon: MdOutlineDashboard, label: 'Visão Geral', to: '/workspace', exact: true },
-  { key: 'schedule', icon: MdOutlineViewKanban, label: 'Cronograma', to: '/workspace/schedule', exact: true },
+  {
+    key: 'overview',
+    icon: MdOutlineDashboard,
+    label: 'Visão Geral',
+    to: '/workspace',
+    exact: true,
+  },
+  {
+    key: 'schedule',
+    icon: MdOutlineViewKanban,
+    label: 'Cronograma',
+    to: '/workspace/schedule',
+    exact: true,
+  },
   { key: 'campaigns', icon: MdOutlineCampaign, label: 'Campanhas', soon: true },
-  { key: 'cs', icon: MdOutlineSentimentSatisfied, label: 'CS & Satisfação', soon: true },
-  { key: 'history', icon: MdOutlineHistory, label: 'Histórico', to: '/workspace/history', exact: true },
-  { key: 'clients', icon: MdOutlinePeople, label: 'Clientes', to: '/workspace/clients', exact: true },
+  {
+    key: 'cs',
+    icon: MdOutlineSentimentSatisfied,
+    label: 'CS & Satisfação',
+    soon: true,
+  },
+  {
+    key: 'history',
+    icon: MdOutlineHistory,
+    label: 'Histórico',
+    to: '/workspace/history',
+    exact: true,
+  },
+  {
+    key: 'clients',
+    icon: MdOutlinePeople,
+    label: 'Clientes',
+    to: '/workspace/clients',
+    exact: true,
+  },
 ];
 
 const SIDEBAR_COLLAPSED_KEY = 'workspace-sidebar-collapsed';
@@ -80,7 +109,9 @@ export const Route = createFileRoute('/_private/workspace')({
 function WorkspaceLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isSchedule = pathname === '/workspace/schedule';
-  const search = useSearch({ strict: false }) as { view?: 'kanban' | 'calendario' };
+  const search = useSearch({ strict: false }) as {
+    view?: 'kanban' | 'calendario';
+  };
   const scheduleView = search.view ?? 'kanban';
 
   const { claims } = useAuth();

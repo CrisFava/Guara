@@ -3,13 +3,13 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-
 import type {
   CrmColumn,
   CrmFunnel,
   DealStatus,
   SaveLeadDTO,
-} from '@/models/lead.model';
+} from 'frontend-shared/models/lead.model';
+
 import CompanyCrmService from '@/services/company-crm.service';
 
 export const companyCrmKeys = {
@@ -146,8 +146,7 @@ export function useSaveOriginMutation(companyId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (name: string) =>
-      CompanyCrmService.saveOrigin(companyId, name),
+    mutationFn: (name: string) => CompanyCrmService.saveOrigin(companyId, name),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: companyCrmKeys.origins(companyId),
@@ -180,13 +179,7 @@ export function useReorderCrmColumnsMutation(
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      fromId,
-      toId,
-    }: {
-      fromId: string;
-      toId: string;
-    }) => {
+    mutationFn: async ({ fromId, toId }: { fromId: string; toId: string }) => {
       const current =
         queryClient.getQueryData<CrmColumn[]>(
           companyCrmKeys.columns(companyId, funnelId),
@@ -311,13 +304,7 @@ export function useReorderFunnelsMutation(companyId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      fromId,
-      toId,
-    }: {
-      fromId: string;
-      toId: string;
-    }) => {
+    mutationFn: async ({ fromId, toId }: { fromId: string; toId: string }) => {
       const current =
         queryClient.getQueryData<CrmFunnel[]>(
           companyCrmKeys.funnels(companyId),

@@ -1,13 +1,13 @@
+import { mapFirebaseError } from 'frontend-shared/utils/mapFirebaseError.util';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 
 import { Modal } from '@/components/layout/modal.component';
-import { Spinner } from '@/components/ui/spinner.component';
-import { FormInput } from '@/components/ui/form-input.component';
 import { StarRating } from '@/components/reviews/star-rating.component';
+import { FormInput } from '@/components/ui/form-input.component';
+import { Spinner } from '@/components/ui/spinner.component';
 import { useSubmitReviewMutation } from '@/queries/review.queries';
-import { mapFirebaseError } from '@/utils/mapFirebaseError.util';
 
 interface ReviewFormValues {
   comment: string;
@@ -22,7 +22,9 @@ export function ReviewRequiredModal() {
   const { mutate, isPending } = useSubmitReviewMutation();
 
   const onSubmit = handleSubmit((values) => {
-    if (stars === 0) {return;}
+    if (stars === 0) {
+      return;
+    }
 
     mutate(
       {

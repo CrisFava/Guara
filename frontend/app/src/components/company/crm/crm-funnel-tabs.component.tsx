@@ -1,9 +1,9 @@
+import type { CrmFunnel } from 'frontend-shared/models/lead.model';
 import { useRef, useState } from 'react';
 import { MdAdd, MdClose, MdDeleteOutline } from 'react-icons/md';
 import { toast } from 'react-toastify';
 
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
-import type { CrmFunnel } from '@/models/lead.model';
 import {
   useRemoveFunnelMutation,
   useReorderFunnelsMutation,
@@ -34,9 +34,7 @@ export function CrmFunnelTabs({
   const [newName, setNewName] = useState('');
   const newInputRef = useRef<HTMLInputElement>(null);
 
-  const [deletingFunnelId, setDeletingFunnelId] = useState<string | null>(
-    null,
-  );
+  const [deletingFunnelId, setDeletingFunnelId] = useState<string | null>(null);
 
   const handleDrop = (targetId: string) => {
     if (!draggingId || draggingId === targetId) {

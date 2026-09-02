@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { BrazilianState } from "../../enums/brazilianState.enum";
 import { checkCnpj } from "../../validations/checkCNPJ";
-import { stripMask } from "../../validations/mask.util";
+import { maskPhone, stripMask } from "../../validations/mask.util";
 import { BusinessSector } from "./businessSector.enum";
 import { RevenueRange } from "./revenueRange.enum";
 import { CompanyStage } from "./companyStage.emum";
@@ -140,8 +140,10 @@ export default class CompanySchema {
 
     contact: z.object({
       email: z.email("E-mail inválido!").max(60, "E-mail muito longo!"),
-      // Salvo COM máscara.
-      phone: z.string(),
+      // Salvo COM máscara, normalizada pro formato canônico — o campo nunca
+      // teve validação de conteúdo, então `maskPhone` devolve intacto o que
+      // não for um telefone brasileiro de 10/11 dígitos.
+      phone: z.string().transform(maskPhone),
     }),
 
     business: z

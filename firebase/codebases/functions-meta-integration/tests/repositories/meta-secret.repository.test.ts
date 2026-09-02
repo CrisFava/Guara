@@ -25,6 +25,10 @@ const PROJECT_ID = "activeimob-74a7d";
 const SECRET_NAME = `projects/${PROJECT_ID}/secrets/facebook-ads-token-${COMPANY_ID}`;
 const FB_TOKEN =
   "EAAG7ZBZC9ZBZBQoBALongLivedTokenZAqZBoZBZCZAZBqZBoZBZCZAZBqZBoZBZCZAZBq";
+const TOKENS = {
+  userToken: FB_TOKEN,
+  pageTokens: { "102934857612345": "PAGE-TOKEN-102934857612345" },
+};
 
 describe("MetaSecretRepository", () => {
   const originalProjectId = process.env.GCLOUD_PROJECT;
@@ -38,7 +42,7 @@ describe("MetaSecretRepository", () => {
     process.env.GCLOUD_PROJECT = originalProjectId;
   });
 
-  describe("saveToken", () => {
+  describe("saveTokens", () => {
     it("cria o secret quando ele ainda não existe e adiciona a primeira versão", async () => {
       mockGetSecret.mockRejectedValueOnce(
         Object.assign(new Error("Secret not found"), { code: 5 }),
@@ -49,9 +53,9 @@ describe("MetaSecretRepository", () => {
       ]);
 
 
-      const secretRef = await MetaSecretRepository.saveToken(
+      const secretRef = await MetaSecretRepository.saveTokens(
         COMPANY_ID,
-        FB_TOKEN,
+        TOKENS,
       );
 
       expect(secretRef).toBe(SECRET_NAME);
@@ -62,7 +66,7 @@ describe("MetaSecretRepository", () => {
       });
       expect(mockAddSecretVersion).toHaveBeenCalledWith({
         parent: SECRET_NAME,
-        payload: { data: Buffer.from(FB_TOKEN, "utf8") },
+        payload: { data: Buffer.from(JSON.stringify(TOKENS), "utf8") },
       });
     });
 
@@ -73,9 +77,9 @@ describe("MetaSecretRepository", () => {
       ]);
 
 
-      const secretRef = await MetaSecretRepository.saveToken(
+      const secretRef = await MetaSecretRepository.saveTokens(
         COMPANY_ID,
-        FB_TOKEN,
+        TOKENS,
       );
 
       expect(secretRef).toBe(SECRET_NAME);
@@ -88,21 +92,21 @@ describe("MetaSecretRepository", () => {
 
 
       await expect(
-        MetaSecretRepository.saveToken(COMPANY_ID, FB_TOKEN),
+        MetaSecretRepository.saveTokens(COMPANY_ID, TOKENS),
       ).rejects.toThrow(/GCLOUD_PROJECT não definido/);
     });
   });
 
-  describe("getToken", () => {
-    it("devolve o token guardado na versão mais recente do secret", async () => {
+  describe("getTokens", () => {
+    it("devolve os tokens guardados na versão mais recente do secret", async () => {
       mockAccessSecretVersion.mockResolvedValueOnce([
-        { payload: { data: Buffer.from(FB_TOKEN, "utf8") } },
+        { payload: { data: Buffer.from(JSON.stringify(TOKENS), "utf8") } },
       ]);
 
 
-      const token = await MetaSecretRepository.getToken(SECRET_NAME);
+      const tokens = await MetaSecretRepository.getTokens(SECRET_NAME);
 
-      expect(token).toBe(FB_TOKEN);
+      expect(tokens).toEqual(TOKENS);
       expect(mockAccessSecretVersion).toHaveBeenCalledWith({
         name: `${SECRET_NAME}/versions/latest`,
       });
@@ -113,7 +117,7 @@ describe("MetaSecretRepository", () => {
 
 
       await expect(
-        MetaSecretRepository.getToken(SECRET_NAME),
+        MetaSecretRepository.getTokens(SECRET_NAME),
       ).rejects.toThrow(`Secret ${SECRET_NAME} não tem payload.`);
     });
   });

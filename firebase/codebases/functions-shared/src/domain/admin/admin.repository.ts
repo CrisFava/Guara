@@ -2,13 +2,19 @@ import { database, auth } from "../../utils/firebase";
 import { AdminResumeDTO, AdminProfileDTO } from "./admin.dtos";
 import { HttpsError } from "firebase-functions/https";
 import { AdminDocument } from "./admin.document";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import {
   CompleteProfileDTO,
   UpdateProfileDTO,
   UserProfileDTO,
 } from "../user/user.dto";
 import { AdminPermission } from "../../types/accessLevel.type";
+import { decodeCursor, encodeCursor } from "../../utils/pagination.util";
+import { buildSearchTokens } from "../../utils/search.util";
+import type {
+  PaginatedRequest,
+  PaginatedResponse,
+} from "../../types/pagination.type";
 
 /** Firestore: `admins` (top-level). Admin access level/permissions live in Firebase Auth custom claims, not this doc. */
 export default class AdminRepository {
@@ -21,6 +27,7 @@ export default class AdminRepository {
       name: data.name,
       email: email,
       phone: data.phone,
+      searchTokens: buildSearchTokens(data.name, email),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -77,6 +84,85 @@ export default class AdminRepository {
     });
   }
 
+  /** Junta os docs paginados com as claims do Firebase Auth — só depois de saber quais uids entram na página, já que `auth.getUsers` não é algo que dê pra fazer via `.where()`. */
+  private static async joinWithClaims(
+    docs: FirebaseFirestore.QueryDocumentSnapshot[],
+  ): Promise<AdminProfileDTO[]> {
+    if (docs.length === 0) {
+      return [];
+    }
+
+    const profileDocs = docs.map((doc) => ({
+      uid: doc.id,
+      data: doc.data() as AdminDocument,
+    }));
+    const { users } = await auth.getUsers(
+      profileDocs.map(({ uid }) => ({ uid })),
+    );
+    const claimsMap = new Map(users.map((u) => [u.uid, u.customClaims ?? {}]));
+
+    return profileDocs.map(({ uid, data }) => {
+      const claims = claimsMap.get(uid) ?? {};
+      return {
+        uid,
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        accessLevel: (claims["accessLevel"] ?? "admin") as
+          AdminProfileDTO["accessLevel"],
+        permissions: (claims["permissions"] ?? []) as string[],
+        createdAt: data.createdAt.toMillis(),
+        updatedAt: data.updatedAt.toMillis(),
+      };
+    });
+  }
+
+  /**
+   * Página da lista de administradores (infinite scroll). `listAll`
+   * continua sendo o lookup de conjunto completo usado em vários outros
+   * lugares (seletor de responsável, filtro de workspace etc) — aditivo.
+   * Não usa `paginateQuery` porque o join com claims do Auth é assíncrono e
+   * só pode rodar depois de saber quais docs entram na página. A busca casa
+   * contra `searchTokens` (prefixos por palavra de name/email, gerados por
+   * `buildSearchTokens` em `create`/`update`) via `array-contains`.
+   */
+  static async listPage(
+    params: PaginatedRequest<{ search?: string }>,
+  ): Promise<PaginatedResponse<AdminProfileDTO>> {
+    const { cursor, limit, filters } = params;
+    const search = filters?.search?.trim().toLowerCase();
+    const effectiveLimit = Math.min(Math.max(limit, 1), 100);
+
+    let query: FirebaseFirestore.Query = this.adminsCollection;
+    if (search) {
+      query = query.where("searchTokens", "array-contains", search);
+    }
+    query = query
+      .orderBy("createdAt", "desc")
+      .orderBy(FieldPath.documentId(), "desc");
+
+    if (cursor) {
+      const [createdAtMs, docId] = decodeCursor(cursor) as [number, string];
+      query = query.startAfter(Timestamp.fromMillis(createdAtMs), docId);
+    }
+
+    const snap = await query.limit(effectiveLimit + 1).get();
+    const hasMore = snap.docs.length > effectiveLimit;
+    const docs = hasMore ? snap.docs.slice(0, effectiveLimit) : snap.docs;
+    const items = await this.joinWithClaims(docs);
+
+    const lastDoc = docs[docs.length - 1];
+    const nextCursor =
+      hasMore && lastDoc
+        ? encodeCursor([
+            (lastDoc.data() as AdminDocument).createdAt.toMillis(),
+            lastDoc.id,
+          ])
+        : null;
+
+    return { items, nextCursor };
+  }
+
   static async update({ targetId, ...data }: UpdateProfileDTO) {
     const ref = this.adminsCollection.doc(targetId);
     const doc = await ref.get();
@@ -85,9 +171,12 @@ export default class AdminRepository {
       throw new HttpsError("not-found", "Administrador não encontrado!");
     }
 
+    const { email } = doc.data() as AdminDocument;
+
     await ref.set(
       {
         ...data,
+        searchTokens: buildSearchTokens(data.name, email),
         updatedAt: FieldValue.serverTimestamp(),
       },
       {

@@ -1,4 +1,18 @@
 import { Link, useNavigate } from '@tanstack/react-router';
+import {
+  REAL_ESTATE_STATUS_LABELS,
+  REAL_ESTATE_STATUSES,
+  type DocumentationStatus,
+  type Furnishings,
+  type PropertyFeature,
+  type PropertyType,
+  type RealEstate,
+  type RealEstateCondition,
+  type RealEstatePurpose,
+  type RealEstateStatus,
+  type SaveRealEstateDTO,
+} from 'frontend-shared/models/real-estate.model';
+import { firstTabWithError } from 'frontend-shared/utils/firstTabWithError.util';
 import { useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import type { FieldErrors } from 'react-hook-form';
@@ -16,25 +30,12 @@ import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.com
 import { Spinner } from '@/components/ui/spinner.component';
 import { Tabs, type Tab } from '@/components/ui/tabs.component';
 import {
-  REAL_ESTATE_STATUS_LABELS,
-  REAL_ESTATE_STATUSES,
-  type DocumentationStatus,
-  type Furnishings,
-  type PropertyFeature,
-  type PropertyType,
-  type RealEstate,
-  type RealEstateCondition,
-  type RealEstatePurpose,
-  type RealEstateStatus,
-  type SaveRealEstateDTO,
-} from '@/models/real-estate.model';
-import {
   useDeleteRealEstateMutation,
   useSaveRealEstateMutation,
   useUpdateRealEstateStatusMutation,
 } from '@/queries/real-estate.queries';
 import RealEstateService from '@/services/real-estate.service';
-import { firstTabWithError } from '@/utils/firstTabWithError.util';
+
 
 export interface FormValues {
   title: string;

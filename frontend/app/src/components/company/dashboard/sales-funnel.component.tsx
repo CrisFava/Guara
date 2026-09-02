@@ -52,7 +52,8 @@ export function SalesFunnel({ companyId, stages }: SalesFunnelProps) {
     }
     const head = stages.slice(0, MAX_STAGES - 1);
     const closedStage =
-      stages.find((s) => isClosedStageName(s.name)) ?? stages[stages.length - 1];
+      stages.find((s) => isClosedStageName(s.name)) ??
+      stages[stages.length - 1];
     if (head.some((s) => s.columnId === closedStage.columnId)) {
       return stages.slice(0, MAX_STAGES);
     }
@@ -60,14 +61,17 @@ export function SalesFunnel({ companyId, stages }: SalesFunnelProps) {
   })();
 
   const widthStep =
-    visibleStages.length > 1 ? (1 - MIN_WIDTH_RATIO) / (visibleStages.length - 1) : 0;
+    visibleStages.length > 1
+      ? (1 - MIN_WIDTH_RATIO) / (visibleStages.length - 1)
+      : 0;
   const widthFor = (index: number) => {
     const ratio = 1 - index * widthStep;
     return SVG_WIDTH * ratio;
   };
 
   const svgHeight =
-    visibleStages.length * STAGE_HEIGHT + Math.max(visibleStages.length - 1, 0) * STAGE_GAP;
+    visibleStages.length * STAGE_HEIGHT +
+    Math.max(visibleStages.length - 1, 0) * STAGE_GAP;
 
   return (
     <div className="dashboard-card flex flex-1 flex-col p-4 sm:p-5">
@@ -89,7 +93,9 @@ export function SalesFunnel({ companyId, stages }: SalesFunnelProps) {
             {visibleStages.map((stage, i) => {
               const topW = widthFor(i);
               const bottomW =
-                i < visibleStages.length - 1 ? widthFor(i + 1) : topW * MIN_WIDTH_RATIO;
+                i < visibleStages.length - 1
+                  ? widthFor(i + 1)
+                  : topW * MIN_WIDTH_RATIO;
               const y = i * (STAGE_HEIGHT + STAGE_GAP);
               const topX = (SVG_WIDTH - topW) / 2;
               const bottomX = (SVG_WIDTH - bottomW) / 2;
@@ -122,7 +128,9 @@ export function SalesFunnel({ companyId, stages }: SalesFunnelProps) {
               >
                 <span
                   className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: gradientColor(i, visibleStages.length) }}
+                  style={{
+                    backgroundColor: gradientColor(i, visibleStages.length),
+                  }}
                 />
                 <span className="min-w-0 flex-1 truncate text-text-sub">
                   {stage.name}

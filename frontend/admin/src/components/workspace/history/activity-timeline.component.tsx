@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react';
+import { InfiniteScrollGrid } from 'frontend-shared/components/infinite-scroll-grid.component';
+import { formatDateLong } from 'frontend-shared/formatters/formatDate';
+import type { WorkspaceAuditLogModel } from 'frontend-shared/models/audit.model';
+import { useMemo } from 'react';
 import { MdOutlineHistory } from 'react-icons/md';
 
-import { formatDateLong } from '@/formatters/formatDate';
-import type { WorkspaceAuditLogModel } from '@/models/audit.model';
+
 import { AUDIT_ACTION_META } from '@/utils/audit-action-meta.util';
 import { companyColor, companyInitials } from '@/utils/company-color.util';
-
-const PAGE_SIZE = 50;
 
 interface CompanyResume {
   companyId: string;
@@ -16,6 +16,12 @@ interface CompanyResume {
 interface ActivityTimelineProps {
   logs: WorkspaceAuditLogModel[];
   companyMap: Record<string, CompanyResume>;
+  isLoading?: boolean;
+  hasNextPage?: boolean;
+  isFetchingNextPage?: boolean;
+  fetchNextPage?: () => void;
+  error?: unknown;
+  onRetry?: () => void;
 }
 
 function formatTime(ts: number): string {
@@ -28,14 +34,21 @@ function dayKey(ts: number): string {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-export function ActivityTimeline({ logs, companyMap }: ActivityTimelineProps) {
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-
+export function ActivityTimeline({
+  logs,
+  companyMap,
+  isLoading,
+  hasNextPage,
+  isFetchingNextPage,
+  fetchNextPage,
+  error,
+  onRetry,
+}: ActivityTimelineProps) {
   const dayGroups = useMemo(() => {
     const groups: { label: string; items: WorkspaceAuditLogModel[] }[] = [];
     let currentKey = '';
 
-    for (const log of logs.slice(0, visibleCount)) {
+    for (const log of logs) {
       const key = dayKey(log.createdAt);
       if (key !== currentKey) {
         currentKey = key;
@@ -45,23 +58,29 @@ export function ActivityTimeline({ logs, companyMap }: ActivityTimelineProps) {
     }
 
     return groups;
-  }, [logs, visibleCount]);
-
-  if (logs.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12">
-        <MdOutlineHistory size={24} className="text-text-muted" />
-        <p className="text-[13px] text-text-muted">
-          Nenhuma atividade registrada ainda.
-        </p>
-      </div>
-    );
-  }
+  }, [logs]);
 
   return (
-    <div className="flex flex-col gap-6">
-      {dayGroups.map((group) => (
-        <div key={group.label}>
+    <InfiniteScrollGrid
+      items={dayGroups}
+      getItemId={(group) => group.label}
+      className="flex flex-col gap-6"
+      emptyState={
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12">
+          <MdOutlineHistory size={24} className="text-text-muted" />
+          <p className="text-[13px] text-text-muted">
+            Nenhuma atividade registrada ainda.
+          </p>
+        </div>
+      }
+      isLoading={isLoading}
+      hasNextPage={hasNextPage}
+      isFetchingNextPage={isFetchingNextPage}
+      fetchNextPage={fetchNextPage}
+      error={error}
+      onRetry={onRetry}
+      renderItem={(group) => (
+        <div>
           <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-text-muted">
             {group.label}
           </h3>
@@ -112,17 +131,7 @@ export function ActivityTimeline({ logs, companyMap }: ActivityTimelineProps) {
             </ul>
           </div>
         </div>
-      ))}
-
-      {logs.length > visibleCount && (
-        <button
-          type="button"
-          onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-          className="self-center rounded-lg border border-border px-4 py-2 text-[12px] font-medium text-text-sub transition-colors hover:text-text"
-        >
-          Mostrar mais
-        </button>
       )}
-    </div>
+    />
   );
 }

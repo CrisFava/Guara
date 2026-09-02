@@ -1,6 +1,6 @@
-import type { Company } from '@/models/company.model';
-import { APPROVED_COLUMN_ID } from '@/models/admin-tasks-board.model';
-import type { Task } from '@/models/task.model';
+import { APPROVED_COLUMN_ID } from 'frontend-shared/models/admin-tasks-board.model';
+import type { Company } from 'frontend-shared/models/company.model';
+import type { Task } from 'frontend-shared/models/task.model';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

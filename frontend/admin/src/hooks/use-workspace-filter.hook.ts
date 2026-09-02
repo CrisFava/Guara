@@ -1,8 +1,8 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
+import type { Company } from 'frontend-shared/models/company.model';
 import { useMemo } from 'react';
 
-import type { Company } from '@/models/company.model';
 import { companiesQueryOptions } from '@/queries/company.queries';
 
 interface WorkspaceFilter {

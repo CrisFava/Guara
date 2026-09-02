@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
+import { getSessionUser } from 'frontend-shared/server/session';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { MdOutlineEmail } from 'react-icons/md';
@@ -7,7 +8,6 @@ import { AuthLayout } from '@/components/auth/auth-layout.component';
 import { FormInput } from '@/components/ui/form-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
 import { useSendPasswordResetMutation } from '@/queries/user.queries';
-import { getSessionUser } from '@/server/session';
 
 interface ForgotPasswordFormData {
   email: string;

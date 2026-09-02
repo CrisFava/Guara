@@ -6,9 +6,33 @@ import {
   RegisterCompanyDTO,
 } from "./company.type";
 import { CompanyDocument } from "./company.document";
+import { CompanyStage } from "./companyStage.emum";
 import { HttpsError } from "firebase-functions/https";
 import { logger } from "firebase-functions";
 import { stripMask } from "../../validations/mask.util";
+import { buildSearchTokens } from "../../utils/search.util";
+import { paginateQuery, type OrderByField } from "../../utils/pagination.util";
+import type {
+  PaginatedRequest,
+  PaginatedResponse,
+} from "../../types/pagination.type";
+
+export interface CompanyListFilters {
+  search?: string;
+  stage?: "todos" | "inativos";
+}
+
+function toCompanyDTO(
+  doc: FirebaseFirestore.QueryDocumentSnapshot,
+): CompanyFullDTO {
+  const company = doc.data() as CompanyDocument;
+  return {
+    ...company,
+    companyId: doc.id,
+    createdAt: company.createdAt?.toMillis() ?? 0,
+    updatedAt: company.updatedAt?.toMillis() ?? 0,
+  };
+}
 
 /** Firestore: `companies` (top-level). Also owns the monthly task-usage counter embedded on each company doc. */
 export class CompanyRepository {
@@ -53,6 +77,11 @@ export class CompanyRepository {
         {
           ...companyData,
           cnpjIndex,
+          searchTokens: buildSearchTokens(
+            companyData.displayName,
+            companyData.legalInformation.tradeName,
+            companyData.contact.email,
+          ),
           createdAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
         },
@@ -87,6 +116,12 @@ export class CompanyRepository {
       this.deleteQueryInBatches(ref.collection("crm_tags")),
       this.deleteCrmFunnels(ref),
       this.deleteQueryInBatches(ref.collection("leads")),
+      this.deleteQueryInBatches(ref.collection("integration_settings")),
+      this.deleteQueryInBatches(ref.collection("marketing_daily_insights")),
+      // Subcoleções órfãs (ver firebase/docs/database/schema.json): nada
+      // escreve nelas hoje, mas empresas antigas ainda carregam documentos.
+      this.deleteQueryInBatches(ref.collection("crm_columns")),
+      this.deleteQueryInBatches(ref.collection("personal_tasks")),
       this.deleteQueryInBatches(
         database.collection("tasks").where("companyId", "==", companyId),
       ),
@@ -97,7 +132,22 @@ export class CompanyRepository {
       ),
       this.deleteQueryInBatches(
         database
+          .collection("finance_recurring_accounts")
+          .where("companyId", "==", companyId),
+      ),
+      this.deleteQueryInBatches(
+        database
           .collection("notifications")
+          .where("companyId", "==", companyId),
+      ),
+      this.deleteQueryInBatches(
+        database.collection("reviews").where("companyId", "==", companyId),
+      ),
+      // Índice reverso do webhook de Lead Ads — sem isso, leads de uma página
+      // ainda vinculada continuariam sendo roteados pra uma empresa deletada.
+      this.deleteQueryInBatches(
+        database
+          .collection("facebook_page_links")
           .where("companyId", "==", companyId),
       ),
       database
@@ -236,16 +286,48 @@ export class CompanyRepository {
 
   static async getAllCompanies(): Promise<CompanyFullDTO[]> {
     const snapshot = await this.companiesCollection.get();
+    return snapshot.docs.map(toCompanyDTO);
+  }
 
-    return snapshot.docs.map((doc) => {
-      const company = doc.data() as CompanyDocument;
-      return {
-        ...company,
-        companyId: doc.id,
-        createdAt: company.createdAt?.toMillis() ?? 0,
-        updatedAt: company.updatedAt?.toMillis() ?? 0,
-      };
-    });
+  /**
+   * Página de empresas, com os mesmos filtros que hoje rodam em memória na
+   * tela de Companies (estágio + busca livre por nome/nome fantasia/email).
+   * A busca casa contra `searchTokens` (prefixos por palavra de displayName/
+   * tradeName/email, gerados por `buildSearchTokens` em `saveCompany`) via
+   * `array-contains` — pagina de verdade por cursor no Firestore em ambos os
+   * casos, com ou sem busca.
+   */
+  static async listPage(
+    params: PaginatedRequest<CompanyListFilters>,
+  ): Promise<PaginatedResponse<CompanyFullDTO>> {
+    const { cursor, limit, filters } = params;
+    const stage = filters?.stage ?? "todos";
+    const search = filters?.search?.trim().toLowerCase();
+
+    // "!=" exigiria orderBy(companyStage) como primeiro campo (regra do
+    // Firestore pra filtros de desigualdade), o que quebraria a ordenação
+    // por nome — "in" não tem essa restrição.
+    let query: FirebaseFirestore.Query =
+      stage === "inativos"
+        ? this.companiesCollection.where(
+            "companyStage",
+            "==",
+            CompanyStage.inactive,
+          )
+        : this.companiesCollection.where("companyStage", "in", [
+            CompanyStage.comercial,
+            CompanyStage.operacional,
+          ]);
+
+    if (search) {
+      query = query.where("searchTokens", "array-contains", search);
+    }
+
+    const orderBy: OrderByField[] = [
+      { field: "displayName", direction: "asc" },
+      { field: "__name__", direction: "asc", type: "docId" },
+    ];
+    return paginateQuery({ query, orderBy, cursor, limit, mapDoc: toCompanyDTO });
   }
 
   /** Transactionally checks the company's monthly task limit and increments the counter; throws `resource-exhausted` once the limit is hit. */

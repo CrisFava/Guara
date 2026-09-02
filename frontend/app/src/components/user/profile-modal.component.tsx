@@ -1,4 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { formatAccessLevel } from 'frontend-shared/formatters/formatAccessLevel';
 import { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { MdOutlineCameraAlt, MdOutlineLogout } from 'react-icons/md';
@@ -9,8 +11,6 @@ import { FormInput } from '@/components/ui/form-input.component';
 import { PhoneInput } from '@/components/ui/phone-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
 import { UserAvatar } from '@/components/ui/user-avatar.component';
-import { useAuth } from '@/contexts/auth.context';
-import { formatAccessLevel } from '@/formatters/formatAccessLevel';
 import {
   useDeleteAvatarMutation,
   useSignoutMutation,
@@ -235,9 +235,7 @@ export function ProfileModal({ onClose }: ProfileModalProps) {
             <Controller
               name="phone"
               control={control}
-              render={({ field }) => (
-                <PhoneInput label="Telefone" {...field} />
-              )}
+              render={({ field }) => <PhoneInput label="Telefone" {...field} />}
             />
             <FormInput
               label="E-mail"

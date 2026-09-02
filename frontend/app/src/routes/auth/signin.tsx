@@ -5,6 +5,9 @@ import {
   useNavigate,
 } from '@tanstack/react-router';
 import { signOut } from 'firebase/auth';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { getSessionUser } from 'frontend-shared/server/session';
+import { auth } from 'frontend-shared/utils/firebase.util';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -12,10 +15,8 @@ import { AuthLayout } from '@/components/auth/auth-layout.component';
 import { FormInput } from '@/components/ui/form-input.component';
 import { PasswordInput } from '@/components/ui/password-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { useAuth } from '@/contexts/auth.context';
 import { useSigninMutation } from '@/queries/user.queries';
-import { getSessionUser } from '@/server/session';
-import { auth } from '@/utils/firebase.util';
+
 
 interface SignInFormData {
   email: string;

@@ -5,9 +5,9 @@ import {
   deleteCookie,
 } from '@tanstack/react-start/server';
 
-import { adminAuth } from '@/server/firebase-admin.server';
-import type { CustomClaims } from '@/types/custom-claims.type';
-import type { AdminPermission } from '@/types/permissions.type';
+import { adminAuth } from './firebase-admin.server';
+import type { CustomClaims } from '../types/custom-claims.type';
+import type { AdminPermission } from '../types/permissions.type';
 
 const SESSION_COOKIE = 'session';
 const SESSION_MAX_AGE_SECONDS = 14 * 24 * 60 * 60;

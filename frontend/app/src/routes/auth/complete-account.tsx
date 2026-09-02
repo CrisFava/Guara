@@ -1,4 +1,13 @@
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import {
+  createFileRoute,
+  redirect,
+  useNavigate,
+  Link,
+} from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { getSessionUser } from 'frontend-shared/server/session';
+import type { CompleteAccountDTO } from 'frontend-shared/types/dtos/user.dto';
+import { loadFielErrors } from 'frontend-shared/utils/loadFieldErrors.util';
 import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 
@@ -6,11 +15,12 @@ import { AuthLayout } from '@/components/auth/auth-layout.component';
 import { FormInput } from '@/components/ui/form-input.component';
 import { PhoneInput } from '@/components/ui/phone-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import { useAuth } from '@/contexts/auth.context';
 import { useCompleteAccountMutation } from '@/queries/user.queries';
-import { getSessionUser } from '@/server/session';
-import type { CompleteAccountDTO } from '@/types/dtos/user.dto';
-import { loadFielErrors } from '@/utils/loadFieldErrors.util';
+
+
+interface CompleteAccountFormValues extends CompleteAccountDTO {
+  agreedToPrivacyPolicy: boolean;
+}
 
 function getRedirectPath(accessLevel?: string): string {
   if (accessLevel === 'user') {
@@ -48,9 +58,12 @@ function SignUpPage() {
     control,
     formState: { errors },
     setError,
-  } = useForm<CompleteAccountDTO>();
+  } = useForm<CompleteAccountFormValues>();
 
-  const onSubmit = async (data: CompleteAccountDTO) => {
+  const onSubmit = async ({
+    agreedToPrivacyPolicy: _agreedToPrivacyPolicy,
+    ...data
+  }: CompleteAccountFormValues) => {
     const result = await completeAccount.mutateAsync(data);
     if (result.fieldErrors) {
       loadFielErrors(result.fieldErrors, setError);
@@ -87,9 +100,41 @@ function SignUpPage() {
           name="phone"
           control={control}
           render={({ field }) => (
-            <PhoneInput label="Celular" error={errors.phone?.message} {...field} />
+            <PhoneInput
+              label="Celular"
+              error={errors.phone?.message}
+              {...field}
+            />
           )}
         />
+
+        <div className="flex flex-col gap-1">
+          <label className="flex items-start gap-2 text-[12.5px] text-text-sub">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-orange"
+              {...register('agreedToPrivacyPolicy', {
+                required: 'É preciso concordar com a Política de Privacidade',
+              })}
+            />
+            <span>
+              Li e concordo com a{' '}
+              <Link
+                to="/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-orange hover:underline"
+              >
+                Política de Privacidade
+              </Link>
+            </span>
+          </label>
+          {errors.agreedToPrivacyPolicy?.message && (
+            <span className="text-[11px] text-danger">
+              {errors.agreedToPrivacyPolicy.message}
+            </span>
+          )}
+        </div>
 
         <button
           type="submit"

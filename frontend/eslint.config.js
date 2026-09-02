@@ -21,6 +21,7 @@ export default tseslint.config(
       '**/*.mjs',
       '**/*.js',
       '**/api/**',
+      '**/vendor/**',
     ],
   },
 

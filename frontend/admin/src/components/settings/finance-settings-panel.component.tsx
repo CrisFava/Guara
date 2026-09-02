@@ -1,20 +1,27 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { MdAdd, MdDeleteOutline } from 'react-icons/md';
 import { toast } from 'react-toastify';
 
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
 import { BankAccountModal } from '@/components/settings/bank-account-modal.component';
+import { IntegrationsSettingsPanel } from '@/components/settings/integrations-settings-panel.component';
+import { FormSelect } from '@/components/ui/form-select.component';
 import { Spinner } from '@/components/ui/spinner.component';
 import {
   FINANCE_CATEGORY_TYPES,
   FINANCE_CATEGORY_TYPE_LABELS,
 } from '@/models/finance.model';
-import type { FinanceAccount, FinanceCategoryType } from '@/models/finance.model';
+import type {
+  FinanceAccount,
+  FinanceCategoryType,
+} from '@/models/finance.model';
 import {
   financeAccountsQueryOptions,
+  financeGeneralSettingsQueryOptions,
   financeSubcategoriesQueryOptions,
   useDeleteFinanceSubcategoryMutation,
+  useSaveFinanceGeneralSettingsMutation,
   useSaveFinanceSubcategoryMutation,
 } from '@/queries/finance.queries';
 import type {
@@ -27,7 +34,7 @@ import {
   toDraftSubcategoriesByCategory,
 } from '@/utils/finance-settings-draft.util';
 
-type Section = 'subcategories' | 'accounts';
+type Section = 'general' | 'subcategories' | 'accounts' | 'integrations';
 
 interface RemovingSubcategory {
   categoryType: FinanceCategoryType;
@@ -41,41 +48,68 @@ interface Props {
 
 export function FinanceSettingsPanel({ onDirtyChange }: Props) {
   const queryClient = useQueryClient();
-  const { data: subcategories } = useSuspenseQuery(financeSubcategoriesQueryOptions());
+  const { data: subcategories } = useSuspenseQuery(
+    financeSubcategoriesQueryOptions(),
+  );
   const { data: accounts } = useSuspenseQuery(financeAccountsQueryOptions());
+  const { data: generalSettings } = useSuspenseQuery(
+    financeGeneralSettingsQueryOptions(),
+  );
 
   const saveSubcategory = useSaveFinanceSubcategoryMutation();
   const deleteSubcategory = useDeleteFinanceSubcategoryMutation();
+  const saveGeneralSettings = useSaveFinanceGeneralSettingsMutation();
 
   const [section, setSection] = useState<Section>('subcategories');
+
+  const [draftDefaultAccountId, setDraftDefaultAccountId] = useState(
+    () => generalSettings.defaultReceivableAccountId ?? '',
+  );
+  const [draftDefaultAsaasAccountId, setDraftDefaultAsaasAccountId] = useState(
+    () => generalSettings.defaultAsaasAccountId ?? '',
+  );
+  const [isSavingGeneral, setIsSavingGeneral] = useState(false);
+  const generalDirty =
+    draftDefaultAccountId !== (generalSettings.defaultReceivableAccountId ?? '') ||
+    draftDefaultAsaasAccountId !== (generalSettings.defaultAsaasAccountId ?? '');
   const [selectedCategoryType, setSelectedCategoryType] =
     useState<FinanceCategoryType>('receitaRecorrente');
 
-  const [originalSubs, setOriginalSubs] = useState<DraftSubcategoriesByCategory>(
-    () => toDraftSubcategoriesByCategory(subcategories),
+  const [originalSubs, setOriginalSubs] =
+    useState<DraftSubcategoriesByCategory>(() =>
+      toDraftSubcategoriesByCategory(subcategories),
+    );
+  const [draftSubs, setDraftSubs] = useState<DraftSubcategoriesByCategory>(() =>
+    toDraftSubcategoriesByCategory(subcategories),
   );
-  const [draftSubs, setDraftSubs] = useState<DraftSubcategoriesByCategory>(
-    () => toDraftSubcategoriesByCategory(subcategories),
+  const [removedSubcategoryIds, setRemovedSubcategoryIds] = useState<string[]>(
+    [],
   );
-  const [removedSubcategoryIds, setRemovedSubcategoryIds] = useState<string[]>([]);
 
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
   const [showAddSub, setShowAddSub] = useState(false);
   const [newSubName, setNewSubName] = useState('');
-  const [removingSub, setRemovingSub] = useState<RemovingSubcategory | null>(null);
+  const [removingSub, setRemovingSub] = useState<RemovingSubcategory | null>(
+    null,
+  );
 
   const newSubInputRef = useRef<HTMLInputElement>(null);
 
   const [isSaving, setIsSaving] = useState(false);
 
-  const [editingAccount, setEditingAccount] = useState<FinanceAccount | undefined>(
-    undefined,
-  );
+  const [editingAccount, setEditingAccount] = useState<
+    FinanceAccount | undefined
+  >(undefined);
   const [showAccountModal, setShowAccountModal] = useState(false);
 
-  const dirty = isSubcategoriesDirty(draftSubs, originalSubs, removedSubcategoryIds);
+  const subcategoriesDirty = isSubcategoriesDirty(
+    draftSubs,
+    originalSubs,
+    removedSubcategoryIds,
+  );
+  const dirty = section === 'general' ? generalDirty : subcategoriesDirty;
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -121,7 +155,11 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
       }));
       return;
     }
-    setRemovingSub({ categoryType: selectedCategoryType, key: sub.key, name: sub.name });
+    setRemovingSub({
+      categoryType: selectedCategoryType,
+      key: sub.key,
+      name: sub.name,
+    });
   };
 
   const handleConfirmRemoveSubcategory = () => {
@@ -190,8 +228,10 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
             (o) => o.subcategoryId === sub.subcategoryId,
           );
           const changed =
-            !sub.subcategoryId || origIndex === -1 ||
-            originalGroup[origIndex].name !== sub.name || origIndex !== i;
+            !sub.subcategoryId ||
+            origIndex === -1 ||
+            originalGroup[origIndex].name !== sub.name ||
+            origIndex !== i;
           if (changed) {
             await saveSubcategory.mutateAsync({
               subcategoryId: sub.subcategoryId,
@@ -207,12 +247,34 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
       }
 
       toast.success('Configurações salvas!');
-      const freshSubs = await queryClient.fetchQuery(financeSubcategoriesQueryOptions());
+      const freshSubs = await queryClient.fetchQuery(
+        financeSubcategoriesQueryOptions(),
+      );
       resetSubcategoriesDraft(freshSubs);
     } catch {
       toast.error('Não foi possível salvar. Tente novamente.');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleCancelGeneral = () => {
+    setDraftDefaultAccountId(generalSettings.defaultReceivableAccountId ?? '');
+    setDraftDefaultAsaasAccountId(generalSettings.defaultAsaasAccountId ?? '');
+  };
+
+  const handleSaveGeneral = async () => {
+    setIsSavingGeneral(true);
+    try {
+      await saveGeneralSettings.mutateAsync({
+        defaultReceivableAccountId: draftDefaultAccountId || undefined,
+        defaultAsaasAccountId: draftDefaultAsaasAccountId || undefined,
+      });
+      toast.success('Configurações salvas!');
+    } catch {
+      toast.error('Não foi possível salvar. Tente novamente.');
+    } finally {
+      setIsSavingGeneral(false);
     }
   };
 
@@ -222,7 +284,8 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
         <div>
           <h1 className="text-[18px] font-bold text-text">Financeiro</h1>
           <p className="mt-0.5 text-[12px] text-text-sub">
-            Subcategorias e contas bancárias usadas nos lançamentos do módulo Financeiro.
+            Subcategorias e contas bancárias usadas nos lançamentos do módulo
+            Financeiro.
           </p>
         </div>
       </div>
@@ -230,8 +293,10 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
       <div className="flex shrink-0 gap-2 border-b border-border px-6 pt-4">
         {(
           [
+            ['general', 'Geral'],
             ['subcategories', 'Subcategorias'],
             ['accounts', 'Contas'],
+            ['integrations', 'Integrações'],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -250,6 +315,52 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
       </div>
 
       <div className="flex flex-1 gap-8 overflow-y-auto px-6 py-6">
+        {section === 'general' && (
+          <div className="flex w-full max-w-sm flex-col gap-2">
+            <h2 className="text-[13px] font-bold text-text">
+              Contas a Receber automáticas
+            </h2>
+            <p className="mb-1 text-[12px] text-text-muted">
+              Conta usada nas Contas a Receber geradas automaticamente a
+              partir do contrato (MRR/TCV) de cada cliente. Sem essa conta
+              configurada, a geração automática fica pausada.
+            </p>
+            <FormSelect
+              label="Conta padrão"
+              value={draftDefaultAccountId}
+              onChange={setDraftDefaultAccountId}
+            >
+              <option value="">— nenhuma —</option>
+              {accounts.map((account) => (
+                <option key={account.accountId} value={account.accountId}>
+                  {account.name}
+                </option>
+              ))}
+            </FormSelect>
+
+            <h2 className="mt-4 text-[13px] font-bold text-text">
+              Importação do extrato Asaas
+            </h2>
+            <p className="mb-1 text-[12px] text-text-muted">
+              Conta usada nas entradas importadas do extrato da conta Asaas
+              (Configurações → Integrações). Sem essa conta configurada, a
+              importação fica pausada.
+            </p>
+            <FormSelect
+              label="Conta padrão do Asaas"
+              value={draftDefaultAsaasAccountId}
+              onChange={setDraftDefaultAsaasAccountId}
+            >
+              <option value="">— nenhuma —</option>
+              {accounts.map((account) => (
+                <option key={account.accountId} value={account.accountId}>
+                  {account.name}
+                </option>
+              ))}
+            </FormSelect>
+          </div>
+        )}
+
         {section === 'subcategories' && (
           <>
             <div className="flex w-full max-w-sm shrink-0 flex-col gap-2">
@@ -277,7 +388,8 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
 
             <div className="flex flex-1 flex-col gap-2">
               <h2 className="text-[13px] font-bold text-text">
-                Subcategorias de {FINANCE_CATEGORY_TYPE_LABELS[selectedCategoryType]}
+                Subcategorias de{' '}
+                {FINANCE_CATEGORY_TYPE_LABELS[selectedCategoryType]}
               </h2>
 
               {currentSubGroup.length === 0 && !showAddSub && (
@@ -326,7 +438,9 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
                 >
                   <input
                     value={sub.name}
-                    onChange={(e) => handleRenameSubcategory(sub.key, e.target.value)}
+                    onChange={(e) =>
+                      handleRenameSubcategory(sub.key, e.target.value)
+                    }
                     className="flex-1 bg-transparent text-[13px] text-text outline-none"
                   />
                   {!sub.subcategoryId && (
@@ -400,7 +514,9 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
 
         {section === 'accounts' && (
           <div className="flex w-full max-w-sm flex-col gap-2">
-            <h2 className="text-[13px] font-bold text-text">Contas bancárias</h2>
+            <h2 className="text-[13px] font-bold text-text">
+              Contas bancárias
+            </h2>
 
             {accounts.length === 0 && (
               <p className="mb-1 text-[12px] text-text-muted">
@@ -436,14 +552,48 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
             </button>
           </div>
         )}
+
+        {section === 'integrations' && (
+          <Suspense
+            fallback={
+              <div className="flex w-full items-center justify-center py-10">
+                <Spinner size={20} />
+              </div>
+            }
+          >
+            <IntegrationsSettingsPanel />
+          </Suspense>
+        )}
       </div>
 
-      {section !== 'accounts' && (
+      {section === 'general' && (
+        <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border px-6 py-4">
+          <button
+            type="button"
+            onClick={handleCancelGeneral}
+            disabled={!generalDirty || isSavingGeneral}
+            className="btn-ghost-border"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSaveGeneral()}
+            disabled={!generalDirty || isSavingGeneral}
+            className="btn-primary"
+          >
+            {isSavingGeneral && <Spinner size={12} />}
+            Salvar
+          </button>
+        </div>
+      )}
+
+      {section === 'subcategories' && (
         <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border px-6 py-4">
           <button
             type="button"
             onClick={handleCancel}
-            disabled={!dirty || isSaving}
+            disabled={!subcategoriesDirty || isSaving}
             className="btn-ghost-border"
           >
             Cancelar
@@ -451,7 +601,7 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
           <button
             type="button"
             onClick={() => void handleSave()}
-            disabled={!dirty || isSaving}
+            disabled={!subcategoriesDirty || isSaving}
             className="btn-primary"
           >
             {isSaving && <Spinner size={12} />}

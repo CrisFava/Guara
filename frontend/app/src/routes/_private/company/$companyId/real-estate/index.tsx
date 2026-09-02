@@ -1,34 +1,51 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
+import { useDebouncedValue } from 'frontend-shared/hooks/use-debounced-value.hook';
+import { useMemo, useState } from 'react';
 import { MdAdd, MdSearch } from 'react-icons/md';
 
 import { ImportExportMenu } from '@/components/company/real-estate/import-export-menu.component';
 import { RealEstateList } from '@/components/company/real-estate/list.component';
-import { realEstateQueryOptions } from '@/queries/real-estate.queries';
+import { realEstateInfiniteQueryOptions } from '@/queries/real-estate.queries';
 
 export const Route = createFileRoute(
   '/_private/company/$companyId/real-estate/',
 )({
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(
-      realEstateQueryOptions(params.companyId),
-    ),
+  loader: ({ context, params }) => {
+    // Não bloqueia a navegação — só aquece o cache da primeira página.
+    void context.queryClient.prefetchInfiniteQuery(
+      realEstateInfiniteQueryOptions(params.companyId, {}),
+    );
+  },
   component: CompanyRealEstate,
   ssr: false,
 });
 
 function CompanyRealEstate() {
   const { companyId } = Route.useParams();
-  const { data: items } = useSuspenseQuery(realEstateQueryOptions(companyId));
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
 
-  const normalizedSearch = search.trim().toLowerCase();
-  const filteredItems = normalizedSearch
-    ? items.filter((item) =>
-        item.code.toLowerCase().includes(normalizedSearch),
-      )
-    : items;
+  const {
+    data,
+    isPending,
+    isFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    error,
+    refetch,
+  } = useInfiniteQuery(
+    realEstateInfiniteQueryOptions(companyId, {
+      search: debouncedSearch.trim() || undefined,
+    }),
+  );
+
+  const items = useMemo(
+    () => data?.pages.flatMap((page) => page.items) ?? [],
+    [data],
+  );
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -43,6 +60,10 @@ function CompanyRealEstate() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <RefreshButton
+              onRefresh={() => refetch()}
+              isRefreshing={isFetching && !isFetchingNextPage}
+            />
             <ImportExportMenu companyId={companyId} />
             <Link
               to="/company/$companyId/real-estate/new"
@@ -71,12 +92,18 @@ function CompanyRealEstate() {
 
         <RealEstateList
           companyId={companyId}
-          items={filteredItems}
+          items={items}
           emptyMessage={
-            normalizedSearch
+            debouncedSearch.trim()
               ? `Nenhum imóvel encontrado para o código "${search}".`
               : undefined
           }
+          isLoading={isPending}
+          hasNextPage={hasNextPage}
+          isFetchingNextPage={isFetchingNextPage}
+          fetchNextPage={fetchNextPage}
+          error={error}
+          onRetry={() => refetch()}
         />
       </div>
     </div>

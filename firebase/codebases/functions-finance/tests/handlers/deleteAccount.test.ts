@@ -5,7 +5,7 @@ vi.mock("../../src/repositories/account.repository", () => ({
   AccountRepository: { delete: vi.fn() },
 }));
 
-import { deleteAccountHandler } from "../../src/handlers/deleteAccount";
+import { deleteFinanceAccountHandler } from "../../src/handlers/deleteAccount";
 import { AccountRepository } from "../../src/repositories/account.repository";
 import { requireAccess } from "functions-shared";
 
@@ -13,13 +13,13 @@ function makeReq(data: unknown) {
   return { data, auth: { uid: "u1", token: {} } } as any;
 }
 
-describe("deleteAccountHandler", () => {
+describe("deleteFinanceAccountHandler", () => {
   beforeEach(() => {
     vi.mocked(AccountRepository.delete).mockResolvedValue(undefined as any);
   });
 
   it("rejects missing accountId with invalid-argument", async () => {
-    await expect(deleteAccountHandler(makeReq({}))).rejects.toMatchObject({
+    await expect(deleteFinanceAccountHandler(makeReq({}))).rejects.toMatchObject({
       code: "invalid-argument",
     });
   });
@@ -29,12 +29,12 @@ describe("deleteAccountHandler", () => {
       throw new HttpsError("permission-denied", "sem acesso");
     });
     await expect(
-      deleteAccountHandler(makeReq({ accountId: "acc-1" })),
+      deleteFinanceAccountHandler(makeReq({ accountId: "acc-1" })),
     ).rejects.toMatchObject({ code: "permission-denied" });
   });
 
   it("deletes the account", async () => {
-    await deleteAccountHandler(makeReq({ accountId: "acc-1" }));
+    await deleteFinanceAccountHandler(makeReq({ accountId: "acc-1" }));
     expect(AccountRepository.delete).toHaveBeenCalledWith("acc-1");
   });
 
@@ -46,7 +46,7 @@ describe("deleteAccountHandler", () => {
       ),
     );
     await expect(
-      deleteAccountHandler(makeReq({ accountId: "acc-1" })),
+      deleteFinanceAccountHandler(makeReq({ accountId: "acc-1" })),
     ).rejects.toMatchObject({ code: "failed-precondition" });
   });
 });

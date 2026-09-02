@@ -1,13 +1,13 @@
+import {
+  DOCUMENTATION_STATUS_LABELS,
+  DOCUMENTATION_STATUSES,
+} from 'frontend-shared/models/real-estate.model';
 import { Controller, useFormContext } from 'react-hook-form';
 
 import type { FormValues } from './form.component';
 
 import { FormInput } from '@/components/ui/form-input.component';
 import { FormSelect } from '@/components/ui/form-select.component';
-import {
-  DOCUMENTATION_STATUS_LABELS,
-  DOCUMENTATION_STATUSES,
-} from '@/models/real-estate.model';
 
 export function RealEstateDocumentationTab() {
   const { register, control } = useFormContext<FormValues>();

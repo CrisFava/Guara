@@ -28,7 +28,11 @@ export function ModuleCard({ module }: ModuleCardProps) {
 
   if (module.to) {
     return (
-      <Link to={module.to} disabled={module.soon} className="module-card is-linked">
+      <Link
+        to={module.to}
+        disabled={module.soon}
+        className="module-card is-linked"
+      >
         {inner}
       </Link>
     );

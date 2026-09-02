@@ -1,8 +1,8 @@
+import { useNotifications } from 'frontend-shared/contexts/notifications.context';
+import { formatRelativeTime } from 'frontend-shared/formatters/formatRelativeTime';
 import { useEffect, useRef, useState } from 'react';
 import { MdCheck, MdOutlineNotifications } from 'react-icons/md';
 
-import { useNotifications } from '@/contexts/notifications.context';
-import { formatRelativeTime } from '@/formatters/formatRelativeTime';
 
 export function NotificationBell() {
   const { notifications, unreadCount, markAsRead } = useNotifications();
@@ -10,7 +10,9 @@ export function NotificationBell() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) {return;}
+    if (!open) {
+      return;
+    }
 
     const handleClickOutside = (e: MouseEvent) => {
       if (!containerRef.current?.contains(e.target as Node)) {

@@ -8,9 +8,12 @@ interface SettingsModalProviderProps {
   children: ReactNode;
 }
 
-export function SettingsModalProvider({ children }: SettingsModalProviderProps) {
+export function SettingsModalProvider({
+  children,
+}: SettingsModalProviderProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<SettingsModuleKey>('task-categories');
+  const [activeTab, setActiveTab] =
+    useState<SettingsModuleKey>('task-categories');
 
   const open = (tab?: SettingsModuleKey) => {
     if (tab) {

@@ -1,13 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
 import { FirebaseError } from 'firebase/app';
 import { FunctionsError } from 'firebase/functions';
-
-import UserService from '@/services/user.service';
 import type {
   CompleteAccountDTO,
   UpdateAccountDTO,
-} from '@/types/dtos/user.dto';
-import { auth } from '@/utils/firebase.util';
+} from 'frontend-shared/types/dtos/user.dto';
+import { auth } from 'frontend-shared/utils/firebase.util';
+
+import UserService from '@/services/user.service';
 
 const INVALID_CREDENTIAL_CODES = [
   'auth/invalid-credential',

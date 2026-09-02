@@ -1,9 +1,21 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/https";
 
-import { database } from "functions-shared";
+import {
+  buildSearchTokens,
+  database,
+  paginateQuery,
+  type OrderByField,
+  type PaginatedRequest,
+  type PaginatedResponse,
+} from "functions-shared";
 import { GuideDocument } from "../types/guide.document";
 import { GuideContentDTO, GuideDTO, SaveGuideDTO } from "../types/guide.dto";
+
+export interface GuideListFilters {
+  /** Substring sobre `name` ou qualquer tag (intent/platform). */
+  search?: string;
+}
 
 function toDTO(id: string, data: GuideDocument): GuideDTO {
   return {
@@ -85,6 +97,36 @@ export class GuideRepository {
       .sort((a, b) => a.sequence - b.sequence);
   }
 
+  /**
+   * Página da lista de guias (infinite scroll). `listAll` continua servindo a
+   * tela de detalhe (lookup no cache da lista completa). Busca casa contra
+   * `searchTokens` (prefixos por palavra de name/intentTags/platformTags,
+   * gerados por `buildSearchTokens` no `save`) via `array-contains`.
+   */
+  static async listPage(
+    params: PaginatedRequest<GuideListFilters>,
+  ): Promise<PaginatedResponse<GuideDTO>> {
+    const { cursor, limit, filters } = params;
+    let query: FirebaseFirestore.Query = this.col();
+    const search = filters?.search?.trim().toLowerCase();
+
+    if (search) {
+      query = query.where("searchTokens", "array-contains", search);
+    }
+
+    const orderBy: OrderByField[] = [
+      { field: "sequence", direction: "asc" },
+      { field: "__name__", direction: "asc", type: "docId" },
+    ];
+    return paginateQuery({
+      query,
+      orderBy,
+      cursor,
+      limit,
+      mapDoc: (doc) => toDTO(doc.id, doc.data() as GuideDocument),
+    });
+  }
+
   static async getById(guideId: string): Promise<GuideDTO> {
     const doc = await this.col().doc(guideId).get();
     if (!doc.exists) {
@@ -114,16 +156,20 @@ export class GuideRepository {
     const trimmedLabel = label?.trim();
     const name = trimmedLabel ? `${code}-${trimmedLabel}` : code;
 
+    const intentTags = rest.intentTags ?? [];
+    const platformTags = rest.platformTags ?? [];
+
     const payload: Record<string, unknown> = {
       ...rest,
       sequence,
       name,
       label: trimmedLabel ?? FieldValue.delete(),
-      intentTags: rest.intentTags ?? [],
-      platformTags: rest.platformTags ?? [],
+      intentTags,
+      platformTags,
       scriptPrompt: rest.scriptPrompt ?? "",
       scriptGuide: rest.scriptGuide ?? [],
       assignedCompanyIds: rest.assignedCompanyIds ?? [],
+      searchTokens: buildSearchTokens(name, intentTags, platformTags),
       updatedAt: FieldValue.serverTimestamp(),
     };
 

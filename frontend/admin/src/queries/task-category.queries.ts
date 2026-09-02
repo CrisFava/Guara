@@ -3,11 +3,11 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-
 import type {
   SaveTaskCategoryDTO,
   SaveTaskSubcategoryDTO,
-} from '@/models/task.model';
+} from 'frontend-shared/models/task.model';
+
 import TaskCategoryService from '@/services/task-category.service';
 
 export const taskCategoryKeys = {

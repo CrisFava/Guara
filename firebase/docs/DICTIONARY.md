@@ -11,7 +11,7 @@ Coleção: `admins`.
 | uid | String | Automático, não editável | Identificador único, criado pelo sistema quando o admin é convidado. |
 | name | String | Sim | Nome completo. De 5 a 60 caracteres. |
 | email | String | Sim | Imutável e único entre todos os usuários de quaisquer empresas ou administradores. |
-| phone | String | Não | Telefone com máscara (DDD + celular). Se preenchido, precisa ser um número válido. Salvo sem formatação. |
+| phone | String | Não | Telefone com máscara (DDD + celular). Se preenchido, precisa ser um número válido — a validação roda sobre os dígitos. Salvo com máscara, no formato `(11) 99999-9999`. |
 | createdAt | Timestamp | Automático | Data de criação. |
 | updatedAt | Timestamp | Automático | Data da última atualização. |
 | fcmTokens | String[] | Automático | Usado para notificações push; gerenciado pelo sistema, nunca aparece na tela. |
@@ -28,7 +28,7 @@ Coleção: `company_users`.
 | companyId | String | Sim | Não é digitado — a empresa já vem definida pela tela onde o usuário está sendo convidado. Não há como trocar a empresa de um usuário depois. |
 | name | String | Sim | Nome completo. De 5 a 60 caracteres. |
 | email | String | Sim | Imutável e único entre todos os usuários de quaisquer empresas ou administradores. |
-| phone | String | Não | Telefone com máscara (DDD + celular). Se preenchido, precisa ser um número válido. Salvo sem formatação. |
+| phone | String | Não | Telefone com máscara (DDD + celular). Se preenchido, precisa ser um número válido — a validação roda sobre os dígitos. Salvo com máscara, no formato `(11) 99999-9999`. |
 | fcmTokens | lista de Strings | Automático | Igual ao admin. |
 | createdAt | Timestamp | Automático | Data de criação. |
 | updatedAt | Timestamp | Automático | Data da última atualização. |
@@ -180,6 +180,9 @@ Coleção: `companies`. `cnpjIndex` (índice interno usado só para checar CNPJ 
 | LinkedIn | String | Não | String livre. |
 | observações | String | Não | String livre. |
 | serviços contratados | lista de opções | Não | Dá pra criar um serviço novo direto na tela. |
+
+As linhas abaixo (contrato administrativo) ficam, no documento real, agrupadas num objeto aninhado `financial: {contractedServiceIds, contractType, administrativeResponsibleUid, mrr?, tcv?}` — não são campos soltos na raiz do documento, ao contrário do que a tabela sugere pela ordem. Salvar/editar `financial` numa empresa dispara `onCompanyFinancialChanged` (trigger de Firestore em `functions-finance`, gatilho em `companies/{companyId}`), que reconcilia as Contas a Receber (`finance_transactions`, `groupId: "{companyId}-mrr"` ou `"{companyId}-tcv"`) com o contrato atual — cria/atualiza/apaga as `previsto` conforme o contrato muda, nunca toca nas `realizado`. Usa a conta configurada em `finance_settings/general.defaultReceivableAccountId`; sem essa conta configurada, a geração fica pausada (só loga aviso).
+
 | tipo de contrato | lista de opções | No cadastro é opcional, mas na edição (aba financeira) é obrigatório — inconsistência entre as duas telas | Recorrente (mensal) ou fechado (valor único). |
 | responsável administrativo | String | Não | Escolhido entre os admins. |
 | valor mensal (contrato recorrente) | valor em reais | Obrigatório se o contrato for recorrente | Precisa ser positivo. |
@@ -336,11 +339,13 @@ Coleção: `finance_transactions`.
 | accrualDate (competência) | mês/ano | Sim | Mês/ano ao qual o lançamento pertence financeiramente, independente de quando é efetivamente pago/recebido — base da DRE. Digitado como texto livre (numérico "MM-AAAA" ou escrito, ex. "JAN 2026"). |
 | paidDate (data de pagamento) | data | Automático | Preenchida/limpa automaticamente junto com `status` (ver acima). |
 | description | String | Não | Máximo de 200 caracteres. |
-| groupId | String | Automático | Preenchido só quando o lançamento nasce de um parcelamento — todos os lançamentos da mesma compra parcelada compartilham o mesmo `groupId`. |
+| groupId | String | Automático | Preenchido quando o lançamento nasce de um parcelamento/recorrência manual, de um contrato de empresa (`{companyId}-mrr` ou `{companyId}-tcv`), de um cadastro de conta recorrente (`FinanceRecurringAccount.recurringAccountId`) ou do fechamento mensal de pró-labore (`pro-labore-{AAAA-MM}`) — todos os lançamentos do mesmo grupo compartilham esse valor e são reconciliados juntos (ver `origin: "auto"` abaixo). |
 | installmentIndex / installmentTotal (parcela) | número | Automático / Editável | Só preenchidos quando `groupId` existe. Ex.: 2 de 5. `installmentIndex` pode ser corrigido direto na tela (só o índice — `installmentTotal` e `groupId` não mudam por ali). |
-| origin (origem) | lista de opções | Automático | Manual (criado pela tela) ou Asaas (sincronizado da integração). |
-| externalId | String | Automático | Id do lançamento correspondente no Asaas, preenchido só quando `origin` é "asaas". |
+| origin (origem) | lista de opções | Automático | Manual (criado pela tela), Contas (criado via "Criar Conta a Receber/Pagar", inclusive puxando dados do contrato), Auto (gerado sem humano no meio: trigger de contrato de empresa, cadastro de conta recorrente, ou fechamento mensal de pró-labore) ou Asaas (importado do extrato financeiro da conta Asaas). |
+| externalId | String | Automático | `asaas:<id do lançamento no extrato Asaas>`, preenchido só quando `origin` é "asaas" — usado pra não duplicar o mesmo lançamento numa reimportação. |
 | createdBy / createdAt / updatedAt | String/data | Automático | — |
+
+As entradas com `origin: "asaas"` vêm do extrato financeiro da conta Asaas (`GET /v3/financialTransactions`, só `value > 0`), importado pelo botão "Importar agora" (Configurações → Integrações → Asaas, `importAsaasTransactionsHandler`) e por um scheduler horário (`importAsaasTransactions`, em `functions-finance`) que sempre repassa os últimos 3 dias — sem cursor persistido, o dedup por `externalId` torna reprocessar a janela seguro. Sem `startDate`/`finishDate` explícitos, o botão manual importa os últimos 90 dias. Todas entram como `realizado` (o extrato só registra fatos já consumados), na categoria/subcategoria fixa "Receita Variável"/"Recebimentos Asaas" (criada sob demanda) e na conta configurada em `finance_settings/general.defaultAsaasAccountId`; sem essa conta ou sem `ASAAS_API_KEY`/ambiente configurados, a importação é pulada (só loga aviso).
 
 ### FinanceSubcategory (subcategoria financeira)
 
@@ -377,15 +382,58 @@ Não pode ser excluída se já tiver transações usando ela.
 
 ### IntegrationSettings (configuração de integração)
 
-Coleção: `integration_settings` — um documento fixo por integração (hoje só `asaas`), não tem lista.
+Coleção: `integration_settings` — um documento fixo por integração (hoje só `asaas`), não tem lista. A chave de API (`apiKey`) não é um campo desse documento — nunca fica no Firestore, vem da variável de ambiente `ASAAS_API_KEY` (`functions-finance/.env`).
 
 | Nome | Tipo | Obrigatório? | Especificações |
 | ---- | ---- | ------------ | --------------- |
-| apiKey | String | Sim | Chave de API do Asaas. Campo write-only: depois de salva, a tela nunca mostra o valor de volta, só se está configurada ou não. |
 | environment (ambiente) | lista de opções | Sim | Sandbox ou produção. |
 | updatedAt | data | Automático | — |
 
 Tela de cadastro fica em Configurações → Integrações, restrita a administradores com a permissão de gerenciar configurações.
+
+### FinanceRecurringAccount (cadastro de conta recorrente)
+
+Coleção: `finance_recurring_accounts`. Cadastro de uma Conta a Receber ou a Pagar de valor fixo que se repete mensalmente, independente de contrato de empresa — ao salvar, reconcilia na hora as `finance_transactions` do grupo (`groupId` = id deste documento), sem trigger.
+
+| Nome | Tipo | Obrigatório? | Especificações |
+| ---- | ---- | ------------ | --------------- |
+| type (tipo) | lista de opções | Sim | Entrada ou saída. |
+| category / subcategoryId / subcategoryName | lista de opções | Sim / Não | Mesma regra do `Transaction`. |
+| companyId / companyName (cliente / projeto) | lista de opções / String | Não | Mesmo campo híbrido do `Transaction`. |
+| amount (valor) | valor em reais | Sim | Repetido igual em todas as ocorrências (não é um total dividido). |
+| paymentMethod (forma de pagamento) | lista de opções | Sim | — |
+| accountId / accountName (conta) | lista de opções / String | Sim / Automático | Escolhida no próprio cadastro — não usa a conta padrão de `FinanceGeneralSettings`. |
+| day (dia de pagamento/recebimento) | número | Sim | 1 a 31, clampado ao último dia válido de cada mês gerado. |
+| startMonth (mês de início) | mês/ano | Sim | Millis do primeiro dia do mês. |
+| endMonth (mês final) | mês/ano | Obrigatório se `isRecurring` for falso | Não pode ser informado se `isRecurring` for verdadeiro. |
+| isRecurring (recorrente) | booleano | Sim | Checkbox na tela — marcado, gera sem data final (até 24 meses à frente, teto recalculado a cada salvamento); desmarcado, exige `endMonth`. |
+| description | String | Não | Máximo de 200 caracteres. |
+| createdBy / createdAt / updatedAt | String/data | Automático | — |
+
+Excluir o cadastro apaga as `finance_transactions` `previsto` do grupo (mantém as `realizado`). Tela: aba "Recorrências" do módulo Financeiro.
+
+### FinanceSettings (configurações do módulo financeiro)
+
+Coleção: `finance_settings` — um documento fixo por chave, não tem lista.
+
+**Doc `general`:**
+
+| Nome | Tipo | Obrigatório? | Especificações |
+| ---- | ---- | ------------ | --------------- |
+| defaultReceivableAccountId | String | Não | Conta usada nas Contas a Receber geradas automaticamente pelo contrato (MRR/TCV) de cada empresa. Sem essa conta configurada, essa geração fica pausada (o trigger só loga aviso). Tela: Configurações → Financeiro → Geral. |
+| defaultAsaasAccountId | String | Não | Conta usada nas entradas importadas do extrato Asaas (ver `origin: "asaas"` em `Transaction`). Sem essa conta configurada, a importação fica pausada (só loga aviso). Tela: Configurações → Financeiro → Geral. |
+| updatedAt | data | Automático | — |
+
+**Doc `proLabore`:**
+
+| Nome | Tipo | Obrigatório? | Especificações |
+| ---- | ---- | ------------ | --------------- |
+| percentage (percentual) | número | Sim | 0 a 100. Aplicado sobre o lucro `realizado` do mês fechado (receitas − despesas, excluindo a própria categoria `proLabore`), nunca sobre valores `previsto`. |
+| accountId | String | Sim | Conta de onde sai o pró-labore. |
+| dueDay (dia de vencimento) | número | Sim | 1 a 31; a transação gerada vence nesse dia do mês seguinte ao fechado. |
+| updatedAt | data | Automático | — |
+
+Todo dia 1 às 3h (America/Sao_Paulo), um scheduler (`computeMonthlyProLabore`, em `functions-finance`) fecha o mês anterior e gera/atualiza uma única transação `saida`/`proLabore` (`groupId: "pro-labore-{AAAA-MM}"`) com o valor calculado — se o mês fechar com lucro zero ou negativo, nenhuma transação é gerada/mantida naquele mês. Tela: aba "Pró-labore" do módulo Financeiro.
 
 ### FacebookAdsIntegration (integração de Lead Ads do Facebook)
 
@@ -394,13 +442,43 @@ Subcoleção: `companies/{companyId}/integration_settings` — um documento fixo
 | Nome | Tipo | Obrigatório? | Especificações |
 | ---- | ---- | ------------ | --------------- |
 | connected | verdadeiro/falso | Automático | Se a empresa concluiu o OAuth com o Facebook. |
-| fbUserId / fbUserName | String | Automático | Conta do Facebook que autorizou a integração. |
-| secretRef | String | Automático | Nome do segredo no Google Secret Manager onde ficam os tokens (de usuário e de cada página conectada). O token em si nunca é salvo no Firestore. |
-| pages | lista de objetos | Automático | Uma entrada por página do Facebook conectada: `pageId`, `pageName`, `subscribed` (se já está inscrita no webhook de leads da Meta), e `forms` — lista de formulários mapeados (`formId`, `formName`, `funnelId`, `originId`, `tagIds`, `active`). |
+| fbUserId / fbUserName | String | Automático | Id/nome do **Business Manager** que concedeu o acesso — não é mais uma conta pessoal do Facebook (a Configuration usa token type "Business Integration System User"). |
+| secretRef | String | Automático | Nome do segredo no Google Secret Manager onde ficam os tokens (o token de sistema do Business + o de cada página conectada). O token em si nunca é salvo no Firestore. |
+| pages | lista de objetos | Automático | Uma entrada por página do Facebook conectada: `pageId`, `pageName`, `subscribed` (se está inscrita no webhook de leads da Meta — liga/desliga por página via `updateFacebookPageSubscriptionHandler`, sem UI hoje), e `forms` — lista de formulários mapeados (`formId`, `formName`, `funnelId`, `originId`, `tagIds`, `active`). |
+| adAccounts | lista de objetos | Automático | Contas de anúncio (Marketing API) que o usuário concedeu no seletor nativo da Meta ao conectar: `adAccountId` (`act_XXXXX`), `name`, `currency`, `balance` (já convertido de centavos), `accountStatus` (código cru da Graph API). Preenchido direto por `connectFacebookAdsHandler` (chama `/me/adaccounts` junto com `/me/accounts`, isolado num try/catch — falta de escopo `ads_read` não derruba a conexão) — sem tela própria de edição, reconectar refaz a lista inteira. Ausente em documentos antigos — tratar como `[]`. |
+| selectedAdAccountId | String ou nulo | Automático | Qual conta de `adAccounts` alimenta o dashboard de Marketing. Auto-selecionada por `connectFacebookAdsHandler` quando há exatamente uma conta; com mais de uma, fica `null` até a empresa escolher em `/company/$companyId/marketing` (`selectFacebookAdAccountHandler`, `AdAccountPicker`). |
+| adAccountsFetchFailed | verdadeiro/falso | Automático | true = a última tentativa de listar contas de anúncio falhou (provavelmente falta o escopo `ads_read`) — distingue de "conectado, mas 0 contas de anúncio de fato". Gate pro estado `no_ads_permission` do dashboard de Marketing. |
 | connectedBy | String | Automático | uid de quem conectou. |
 | connectedAt / updatedAt | data | Automático | — |
 
-Conexão (OAuth via popup do Facebook JS SDK) implementada em `frontend/app/src/routes/_private/company/$companyId/ad-accounts.tsx`, chamando `connectFacebookAdsHandler`/`getFacebookAdsSettingsHandler` (codebase `functions-meta-integration`). Falta ainda: tela de seleção de páginas/mapeamento de formulários (`pages[].forms`), inscrição no webhook de leads e o endpoint que recebe o webhook em si.
+Conexão via **Facebook Login for Business** (popup do JS SDK usando `config_id`, não mais `scope`) implementada em `frontend/app/src/routes/_private/company/$companyId/integrations.tsx`, chamando `connectFacebookAdsHandler`/`getFacebookAdsSettingsHandler` (codebase `functions-meta-integration`). O `config_id` referencia uma Configuration criada manualmente em App Dashboard → Facebook Login for Business → Configurations, com **token type "Business Integration System User"** (recomendado pela Meta pra acesso contínuo a Páginas/contas de anúncio, ao contrário do token de usuário pessoal, que depende da sessão da pessoa continuar válida) — permissões: `pages_show_list`, `pages_read_engagement`, `leads_retrieval`, `business_management`, `ads_management`, `ads_read`; assets: Páginas + contas de anúncio. `VITE_FACEBOOK_LOGIN_CONFIG_ID` no `.env` do `frontend/app`.
+
+Esse token type muda a mecânica do login: o `FB.login()` precisa de `response_type: 'code'` + `override_default_response_type: true` (ver [`facebook-sdk.util.ts`](../../frontend/app/src/utils/facebook-sdk.util.ts)) — sem isso a Meta rejeita com "response_type deve ser um enum válido". O callback devolve um `code` (não um access token); o backend troca esse `code` por um Business Integration System User Access Token via `FacebookGraphService.exchangeCodeForSystemUserToken` (`GET /oauth/access_token` com `client_id`/`client_secret`/`code`, sem `grant_type`) — token que **não expira por padrão**, diferente do fluxo antigo de token de usuário de 60 dias. Como não há mais um usuário pessoal, `/me` só devolve `client_business_id`; `FacebookGraphService.getBusinessInfo` busca esse id e depois o nome do Business (`fbUserId`/`fbUserName` no documento).
+
+O usuário escolhe Páginas e contas de anúncio no seletor nativo dentro do próprio popup; o backend só lê de volta o que foi concedido (`/me/accounts` e `/me/adaccounts`, com o token de sistema) e salva. Contas de anúncio aparecem em `ad-accounts-table.component.tsx`, uma tabela somente-leitura abaixo do card de conexão (reconectar é o único jeito de atualizar a lista, e como o token não expira, reconectar volta a ser só pra adicionar novos assets, não por token vencido). Webhook de leads (`facebookLeadWebhookHandler`) já recebe e cria leads no CRM; `updateFacebookPageSubscriptionHandler` liga/desliga o webhook por página mas não tem entrada na UI. Falta ainda: tela de mapeamento de formulários (`pages[].forms`, hoje sempre vazio — leads caem no funil/origem padrão da empresa).
+
+### FacebookAdsInsightsSnapshot (cache do dashboard de Marketing)
+
+Subcoleção: `companies/{companyId}/integration_settings/facebookAdsInsights` — documento fixo, mesmo padrão do `FacebookAdsIntegration` acima. Nunca lido direto da Graph API pelas callables — só o backfill (`connectFacebookAdsHandler`/`selectFacebookAdAccountHandler`, 90 dias) e o sync periódico (`syncFacebookAdsInsights`, scheduler 2x/dia, 30 dias) escrevem aqui; `getMarketingDashboardHandler` só lê.
+
+| Nome | Tipo | Obrigatório? | Especificações |
+| ---- | ---- | ------------ | --------------- |
+| adAccountId | String | Automático | Conta de anúncio que gerou esse snapshot — espelha `selectedAdAccountId` no momento do sync. |
+| currency / balance / spendCap | String / número / número | Automático | Da Marketing API (`FacebookGraphService.getAdAccountSummary`), já convertidos de centavos. `balance`/`spendCap` podem vir `null`/ausentes. |
+| campaigns | lista de objetos | Automático | Dimensão (sem números de gasto/leads, que vêm sempre de `marketing_daily_insights` abaixo): `campaignId`, `campaignName`, `status`, `effectiveStatus`, `objective?`. Exclui campanhas `DELETED`/`ARCHIVED` direto na query da Graph API. |
+| lastSyncError / lastSyncErrorCode | String / lista de opções | Automático | Preenchidos só quando o último sync falhou (`token_invalid`, `permission_denied`, `rate_limited`, `unknown`) — nunca apagam `campaigns`/`balance` do último sync bem-sucedido. Limpos (`FieldValue.delete()`) no próximo sync que der certo. |
+| updatedAt | data | Automático | — |
+
+### FacebookAdsDailyInsight (série diária do dashboard de Marketing)
+
+Coleção: `companies/{companyId}/marketing_daily_insights/{date}` — id = `date_start` devolvido pela Graph API (`yyyy-mm-dd`, fuso da própria conta de anúncios). Retenção de 90 dias, podada a cada sync (`FacebookAdsInsightsRepository.pruneOldDailyInsights`); apagada inteira ao desconectar (`disconnectFacebookAdsHandler`), pra um reconnect futuro não herdar números de outra conta.
+
+| Nome | Tipo | Obrigatório? | Especificações |
+| ---- | ---- | ------------ | --------------- |
+| date | String | Automático | Igual ao id do documento — mantido no corpo pra facilitar query por range (`where('date', '>=', ...)`). |
+| campaigns | lista de objetos | Automático | Uma entrada por campanha com atividade nesse dia: `campaignId`, `spend` (convertido pra número), `leads` (soma de `actions` cujo `action_type` está na whitelist de `facebook-lead-actions.util.ts` — `lead`, `onsite_conversion.lead_grouped`, `offsite_conversion.fb_pixel_lead`; outros tipos só são logados, não contam). |
+
+Frontend em `/company/$companyId/marketing.tsx`: `MarketingDashboardDTO`/`MarketingDashboard` é um union discriminado por `status` (`not_connected` / `no_ads_permission` / `no_account_selected` / `ok`) pra nunca inferir o estado a partir de campos opcionais — espelhado entre `functions-meta-integration/src/types/marketing-dashboard.dto.ts` e `frontend/shared/src/models/marketing-insights.model.ts`. Cálculos de totais/tendência/pontos de atenção (`computeMarketingTotals`, `computeAttentionPoints`, etc.) rodam no cliente, em cima da série diária cacheada — `frontend/app/src/utils/marketing-insights.util.ts`.
 
 ### FacebookPageLink (vínculo de página do Facebook → empresa)
 
@@ -549,8 +627,24 @@ Duas partes do banco de dados não têm nenhuma tela associada — são geradas 
 
 ## Pendências manuais (não automatizadas pelo código)
 
-- As 5 renomeações de coleção (`operational_kanban_columns`→`admin_tasks_board_columns`, `personal_tasks`→`company_internal_tasks`, `real_estate`→`real_estates`, `company_operational`→`company_operationals`, `subcategories`→`task_subcategories`) precisam rodar os scripts de `firebase/scripts/migrate-rename-collection.js` **antes** do deploy do código novo (que já lê/escreve só nos nomes novos), e a coleção antiga deve ser apagada manualmente só depois de confirmar que está tudo funcionando.
-- Reformatar CPF/CNPJ/telefone já salvos: `firebase/scripts/migrate-format-cpf-cnpj-phone.js`.
-- Truncar planos e descrições de imóveis que já excedem os novos limites: `firebase/scripts/migrate-truncate-oversized-fields.js`.
-- Unificar `platformTags`/`formatTags` dos guias já cadastrados: `firebase/scripts/migrate-merge-guide-tags.js`.
-- Todos os scripts rodam em modo `--dry-run` por padrão; passe `--apply` para gravar de verdade.
+Todo script de migração roda em `--dry-run` por padrão; passe `--apply` para gravar.
+
+- As renomeações de coleção (`kanban_columns` e `operational_kanban_columns`→`admin_tasks_board_columns`, `personal_tasks`→`company_internal_tasks`, `real_estate`→`real_estates`, `company_operational`→`company_operationals`, `subcategories`→`task_subcategories`, `guides`→`library/hub/guides`) precisam rodar `firebase/scripts/migrate-rename-collection.js` **antes** do deploy do código novo (que já lê/escreve só nos nomes novos). O script copia sem apagar; a coleção antiga deve ser apagada manualmente só depois de confirmar que está tudo funcionando. Use `--only=<nome antigo>` para rodar uma de cada vez.
+- Unificar `platformTags`/`formatTags` dos guias já cadastrados: `firebase/scripts/migrate-merge-guide-tags.js` (rodar **depois** da renomeação de `guides`).
+- Reformatar os telefones já salvos para a máscara canônica: `firebase/scripts/migrate-format-phone.js`. Cobre `admins`, `company_users`, `companies.contact.phone`, `leads` e `real_estates.owner.phone`. Valores que não tenham 10 nem 11 dígitos (ex.: número internacional vindo do webhook de Lead Ads) são preservados e listados no fim para conferência manual.
+- Remover o campo `cpf` de admins e usuários de empresa: `firebase/scripts/migrate-remove-user-cpf.js`. Depois disso a coleção `cpfs` (índice de unicidade) fica órfã e pode ser apagada.
+- A coleção `companies/{id}/crm_columns` (cópia plana anterior ao aninhamento sob `crm_funnels`) **não tem script**: migrar exigiria atribuir cada coluna a um funil, o que é decisão de produto. O cascade de `deleteCompany` já limpa o resíduo quando a empresa é deletada.
+- Preencher `searchTokens` (prefixos por palavra dos campos buscáveis, usado pela busca livre via `array-contains` — ver `buildSearchTokens` em `functions-shared`) nos documentos já existentes: `firebase/scripts/migrate-backfill-search-tokens.js`. Cobre `admins`, `companies`, `companies/{id}/real_estates`, `library/hub/guides`, `plans` e `finance_transactions`. Precisa rodar **antes** do deploy do código novo — sem o campo, `array-contains` não casa e a busca fica muda pra esses documentos até a migração rodar. Use `--only=<coleção>` para rodar uma de cada vez.
+
+### Sem script definido (precisam de decisão antes)
+
+- **Truncar campos acima do limite**: não há evidência de documento excedendo os limites atuais. Rodar uma verificação antes de escrever um script que apaga texto.
+
+### Dados legados em produção (o schema descreve só o formato atual)
+
+`firebase/docs/database/schema.json` documenta o formato que o código escreve hoje. Estes documentos antigos não seguem esse formato e podem surpreender quem escrever uma query:
+
+- `tasks`: documentos anteriores à feature de categorias não têm `categoryId`, hoje obrigatório.
+- `tasks`: alguns documentos gravaram `subcategoryId: null` explicitamente em vez de omitir o campo — `where('subcategoryId', '==', null)` casa com eles, `where(..., '!=', null)` não.
+- `task_tags`: documentos anteriores à feature de cor não têm `color`, hoje obrigatório.
+- `companies/{id}/integration_settings/facebookAds`: documentos anteriores à seleção de conta de anúncios não têm `adAccounts` — tratar como `[]`.

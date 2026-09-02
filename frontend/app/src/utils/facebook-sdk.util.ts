@@ -1,16 +1,9 @@
 const FB_SDK_SRC = 'https://connect.facebook.net/en_US/sdk.js';
 const GRAPH_API_VERSION = 'v23.0';
 
-const FB_LOGIN_SCOPES = [
-  'pages_show_list',
-  'pages_read_engagement',
-  'leads_retrieval',
-  'business_management',
-].join(',');
-
 interface FacebookAuthResponse {
-  accessToken: string;
-  userID: string;
+  /** Authorization code (response_type: "code") — o backend troca por um Business Integration System User Access Token. */
+  code: string;
 }
 
 interface FacebookLoginResponse {
@@ -31,8 +24,9 @@ declare global {
       login: (
         callback: (response: FacebookLoginResponse) => void,
         params?: {
-          scope: string;
-          return_scopes?: boolean;
+          config_id: string;
+          response_type: string;
+          override_default_response_type: boolean;
         },
       ) => void;
     };
@@ -153,11 +147,18 @@ function loadFacebookSdk(): Promise<void> {
 }
 
 /**
- * Abre o popup de login do Facebook e devolve o access token
- * do usuário.
+ * Abre o popup de login do Facebook (Facebook Login for Business, via
+ * `config_id`) e devolve o authorization `code`. O seletor nativo da Meta —
+ * dentro desse mesmo popup — é quem deixa o usuário escolher quais Páginas e
+ * quais contas de anúncio conceder ao app; não temos tela própria de
+ * seleção. `VITE_FACEBOOK_LOGIN_CONFIG_ID` referencia a Configuration criada
+ * em App Dashboard → Facebook Login for Business → Configurations, com token
+ * type "Business Integration System User" — por isso `response_type: 'code'`
+ * + `override_default_response_type: true` são obrigatórios aqui (sem eles a
+ * Meta rejeita o login com "response_type deve ser um enum válido").
  *
- * O backend deve ser responsável por validar/trocar o token
- * e realizar as operações necessárias na Graph API.
+ * O backend troca esse `code` por um Business Integration System User
+ * Access Token (não expira por padrão) e realiza as operações na Graph API.
  */
 export async function connectFacebookAccount(): Promise<string> {
   await loadFacebookSdk();
@@ -199,15 +200,16 @@ export async function connectFacebookAccount(): Promise<string> {
         clearTimeout(timeoutId);
 
         if (response.status === 'connected' && response.authResponse) {
-          resolve(response.authResponse.accessToken);
+          resolve(response.authResponse.code);
           return;
         }
 
         reject(new Error('Login com o Facebook cancelado ou não autorizado.'));
       },
       {
-        scope: FB_LOGIN_SCOPES,
-        return_scopes: true,
+        config_id: import.meta.env.VITE_FACEBOOK_LOGIN_CONFIG_ID,
+        response_type: 'code',
+        override_default_response_type: true,
       },
     );
   });

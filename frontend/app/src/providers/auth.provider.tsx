@@ -1,20 +1,20 @@
-import { AuthContext } from '@contexts/auth.context';
-import type { AuthContextState } from '@contexts/auth.context';
 import UserService from '@services/user.service';
 import { CancelledError, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { FirebaseError } from 'firebase/app';
 import { onIdTokenChanged } from 'firebase/auth';
+import type { AuthContextState } from 'frontend-shared/contexts/auth.context';
+import { AuthContext } from 'frontend-shared/contexts/auth.context';
+import type { UserProfile } from 'frontend-shared/models/user-profile.model';
+import { createSession, deleteSession } from 'frontend-shared/server/session';
+import type { CustomClaims } from 'frontend-shared/types/custom-claims.type';
+import { auth } from 'frontend-shared/utils/firebase.util';
+import { mapFirebaseError } from 'frontend-shared/utils/mapFirebaseError.util';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'react-toastify';
 
-import type { UserProfile } from '@/models/user-profile.model';
 import { userProfileKeys } from '@/queries/user.queries';
-import { createSession, deleteSession } from '@/server/session';
-import type { CustomClaims } from '@/types/custom-claims.type';
-import { auth } from '@/utils/firebase.util';
-import { mapFirebaseError } from '@/utils/mapFirebaseError.util';
 
 interface AuthProviderProps {
   children: ReactNode;

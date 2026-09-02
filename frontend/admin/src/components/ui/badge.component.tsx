@@ -1,4 +1,11 @@
-type BadgeVariant = 'default' | 'orange' | 'success' | 'danger' | 'purple' | 'teal';
+type BadgeVariant =
+  | 'default'
+  | 'orange'
+  | 'warning'
+  | 'success'
+  | 'danger'
+  | 'purple'
+  | 'teal';
 
 type BadgeProps = {
   children: React.ReactNode;
@@ -9,13 +16,18 @@ type BadgeProps = {
 const variantClasses: Record<BadgeVariant, string> = {
   default: 'border border-border text-text-sub bg-card',
   orange: 'bg-orange text-white',
+  warning: 'bg-orange/10 text-orange',
   success: 'bg-success/10 text-success',
   danger: 'bg-danger/10 text-danger',
   purple: 'bg-purple/10 text-purple',
   teal: 'bg-teal/10 text-teal',
 };
 
-export function Badge({ children, variant = 'default', className = '' }: BadgeProps) {
+export function Badge({
+  children,
+  variant = 'default',
+  className = '',
+}: BadgeProps) {
   return (
     <span
       className={[

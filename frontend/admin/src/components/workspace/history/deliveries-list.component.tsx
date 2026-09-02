@@ -1,8 +1,10 @@
+import { InfiniteScrollGrid } from 'frontend-shared/components/infinite-scroll-grid.component';
+import { formatDateShort } from 'frontend-shared/formatters/formatDate';
+import type { Task, TaskCategory } from 'frontend-shared/models/task.model';
 import { useMemo } from 'react';
 import { MdOutlineInventory2 } from 'react-icons/md';
 
-import { formatDateShort } from '@/formatters/formatDate';
-import type { Task, TaskCategory } from '@/models/task.model';
+
 import { companyColor, companyInitials } from '@/utils/company-color.util';
 
 const MONTHS = [
@@ -29,6 +31,12 @@ interface DeliveriesListProps {
   tasks: Task[];
   companyMap: Record<string, CompanyResume>;
   categoryMap: Record<string, TaskCategory>;
+  isLoading?: boolean;
+  hasNextPage?: boolean;
+  isFetchingNextPage?: boolean;
+  fetchNextPage?: () => void;
+  error?: unknown;
+  onRetry?: () => void;
 }
 
 function monthLabel(ts: number): string {
@@ -36,7 +44,17 @@ function monthLabel(ts: number): string {
   return `${MONTHS[d.getMonth()]} de ${d.getFullYear()}`;
 }
 
-export function DeliveriesList({ tasks, companyMap, categoryMap }: DeliveriesListProps) {
+export function DeliveriesList({
+  tasks,
+  companyMap,
+  categoryMap,
+  isLoading,
+  hasNextPage,
+  isFetchingNextPage,
+  fetchNextPage,
+  error,
+  onRetry,
+}: DeliveriesListProps) {
   const monthGroups = useMemo(() => {
     const groups: { label: string; items: Task[] }[] = [];
     let currentLabel = '';
@@ -53,21 +71,27 @@ export function DeliveriesList({ tasks, companyMap, categoryMap }: DeliveriesLis
     return groups;
   }, [tasks]);
 
-  if (tasks.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12">
-        <MdOutlineInventory2 size={24} className="text-text-muted" />
-        <p className="text-[13px] text-text-muted">
-          Nenhuma entrega concluída ainda.
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-6">
-      {monthGroups.map((group) => (
-        <div key={group.label}>
+    <InfiniteScrollGrid
+      items={monthGroups}
+      getItemId={(group) => group.label}
+      className="flex flex-col gap-6"
+      emptyState={
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12">
+          <MdOutlineInventory2 size={24} className="text-text-muted" />
+          <p className="text-[13px] text-text-muted">
+            Nenhuma entrega concluída ainda.
+          </p>
+        </div>
+      }
+      isLoading={isLoading}
+      hasNextPage={hasNextPage}
+      isFetchingNextPage={isFetchingNextPage}
+      fetchNextPage={fetchNextPage}
+      error={error}
+      onRetry={onRetry}
+      renderItem={(group) => (
+        <div>
           <h3 className="mb-3 flex items-baseline gap-2 text-[11px] font-semibold uppercase tracking-wide text-text-muted">
             {group.label}
             <span className="font-medium normal-case">
@@ -109,7 +133,7 @@ export function DeliveriesList({ tasks, companyMap, categoryMap }: DeliveriesLis
             })}
           </div>
         </div>
-      ))}
-    </div>
+      )}
+    />
   );
 }

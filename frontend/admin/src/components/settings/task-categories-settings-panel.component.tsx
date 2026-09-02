@@ -13,7 +13,11 @@ import {
   useSaveTaskSubcategoryMutation,
 } from '@/queries/task-category.queries';
 import type { DraftCategory } from '@/utils/task-category-draft.util';
-import { isDraftDirty, newKey, toDraft } from '@/utils/task-category-draft.util';
+import {
+  isDraftDirty,
+  newKey,
+  toDraft,
+} from '@/utils/task-category-draft.util';
 
 interface Props {
   onDirtyChange?: (dirty: boolean) => void;
@@ -23,10 +27,16 @@ export function TaskCategoriesSettingsPanel({ onDirtyChange }: Props) {
   const queryClient = useQueryClient();
   const { data: categories } = useSuspenseQuery(taskCategoriesQueryOptions());
 
-  const [original, setOriginal] = useState<DraftCategory[]>(() => toDraft(categories));
-  const [draft, setDraft] = useState<DraftCategory[]>(() => toDraft(categories));
+  const [original, setOriginal] = useState<DraftCategory[]>(() =>
+    toDraft(categories),
+  );
+  const [draft, setDraft] = useState<DraftCategory[]>(() =>
+    toDraft(categories),
+  );
   const [removedCategoryIds, setRemovedCategoryIds] = useState<string[]>([]);
-  const [selectedKey, setSelectedKey] = useState<string | undefined>(draft[0]?.key);
+  const [selectedKey, setSelectedKey] = useState<string | undefined>(
+    draft[0]?.key,
+  );
   const [isSaving, setIsSaving] = useState(false);
 
   const saveCategory = useSaveTaskCategoryMutation();
@@ -45,7 +55,9 @@ export function TaskCategoriesSettingsPanel({ onDirtyChange }: Props) {
     setOriginal(fresh);
     setDraft(fresh);
     setRemovedCategoryIds([]);
-    setSelectedKey((prev) => (fresh.some((c) => c.key === prev) ? prev : fresh[0]?.key));
+    setSelectedKey((prev) =>
+      fresh.some((c) => c.key === prev) ? prev : fresh[0]?.key,
+    );
   };
 
   const handleCancel = () => resetDraft(categories);
@@ -94,7 +106,9 @@ export function TaskCategoriesSettingsPanel({ onDirtyChange }: Props) {
     });
   };
 
-  const updateSelectedCategory = (updater: (category: DraftCategory) => DraftCategory) => {
+  const updateSelectedCategory = (
+    updater: (category: DraftCategory) => DraftCategory,
+  ) => {
     setDraft((prev) =>
       prev.map((c) => (c.key === selectedKey ? updater(c) : c)),
     );
@@ -116,10 +130,9 @@ export function TaskCategoriesSettingsPanel({ onDirtyChange }: Props) {
       return {
         ...c,
         subcategories: c.subcategories.filter((s) => s.key !== key),
-        removedSubcategoryIds:
-          sub?.subcategoryId
-            ? [...c.removedSubcategoryIds, sub.subcategoryId]
-            : c.removedSubcategoryIds,
+        removedSubcategoryIds: sub?.subcategoryId
+          ? [...c.removedSubcategoryIds, sub.subcategoryId]
+          : c.removedSubcategoryIds,
       };
     });
   };
@@ -151,7 +164,11 @@ export function TaskCategoriesSettingsPanel({ onDirtyChange }: Props) {
         let categoryId = cat.categoryId;
 
         const categoryChanged =
-          !categoryId || !orig || orig.name !== cat.name || orig.color !== cat.color || orig.order !== i;
+          !categoryId ||
+          !orig ||
+          orig.name !== cat.name ||
+          orig.color !== cat.color ||
+          orig.order !== i;
         if (categoryChanged) {
           const saved = await saveCategory.mutateAsync({
             categoryId,
@@ -163,13 +180,22 @@ export function TaskCategoriesSettingsPanel({ onDirtyChange }: Props) {
         }
 
         for (const subcategoryId of cat.removedSubcategoryIds) {
-          await deleteSubcategory.mutateAsync({ categoryId: categoryId!, subcategoryId });
+          await deleteSubcategory.mutateAsync({
+            categoryId: categoryId!,
+            subcategoryId,
+          });
         }
 
         for (let j = 0; j < cat.subcategories.length; j++) {
           const sub = cat.subcategories[j];
-          const origSub = orig?.subcategories.find((s) => s.subcategoryId === sub.subcategoryId);
-          const subChanged = !sub.subcategoryId || !origSub || origSub.name !== sub.name || origSub.order !== j;
+          const origSub = orig?.subcategories.find(
+            (s) => s.subcategoryId === sub.subcategoryId,
+          );
+          const subChanged =
+            !sub.subcategoryId ||
+            !origSub ||
+            origSub.name !== sub.name ||
+            origSub.order !== j;
           if (subChanged) {
             await saveSubcategory.mutateAsync({
               categoryId: categoryId!,
@@ -201,7 +227,9 @@ export function TaskCategoriesSettingsPanel({ onDirtyChange }: Props) {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex shrink-0 items-center gap-3 border-b border-border px-6 py-4">
         <div>
-          <h1 className="text-[18px] font-bold text-text">Categorias de Tarefa</h1>
+          <h1 className="text-[18px] font-bold text-text">
+            Categorias de Tarefa
+          </h1>
           <p className="mt-0.5 text-[12px] text-text-sub">
             Categorias e subcategorias usadas no Kanban do Workspace.
           </p>

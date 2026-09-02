@@ -1,11 +1,11 @@
+import type { AdminTasksBoardColumn } from 'frontend-shared/models/admin-tasks-board.model';
+import type { CompanyResume } from 'frontend-shared/models/company.model';
+import type { Task, TaskCategory } from 'frontend-shared/models/task.model';
 import { useState, useMemo } from 'react';
 import { MdAdd, MdChevronLeft, MdChevronRight, MdClose } from 'react-icons/md';
 import { toast } from 'react-toastify';
 
 import { Spinner } from '@/components/ui/spinner.component';
-import type { CompanyResume } from '@/models/company.model';
-import type { AdminTasksBoardColumn } from '@/models/admin-tasks-board.model';
-import type { Task, TaskCategory } from '@/models/task.model';
 import { useUpdateTaskStatusMutation } from '@/queries/task.queries';
 
 const MONTHS = [
@@ -137,7 +137,8 @@ function DayTasksModal({
                           {task.title}
                         </p>
                         <span className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-text-muted">
-                          {categoryMap[task.categoryId]?.name ?? 'Sem categoria'}
+                          {categoryMap[task.categoryId]?.name ??
+                            'Sem categoria'}
                         </span>
                       </div>
                       <p className="mt-0.5 pl-4 text-[11px] text-text-muted">
@@ -401,7 +402,9 @@ export function AdminCalendarView({
           companies={companies}
           columns={columns}
           categoryMap={categoryMap}
-          updatingTaskId={updateStatus.isPending ? updateStatus.variables.taskId : null}
+          updatingTaskId={
+            updateStatus.isPending ? updateStatus.variables.taskId : null
+          }
           onStatusChange={handleStatusChange}
           onTaskClick={(task) => {
             setSelectedDay(null);

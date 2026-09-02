@@ -1,9 +1,21 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/https";
 
-import { database } from "functions-shared";
+import {
+  buildSearchTokens,
+  database,
+  paginateQuery,
+  type OrderByField,
+  type PaginatedRequest,
+  type PaginatedResponse,
+} from "functions-shared";
 import { PlanDocument } from "../types/plan.document";
 import { PlanDTO, SavePlanDTO } from "../types/plan.dto";
+
+export interface PlanListFilters {
+  /** Substring sobre `name`. */
+  search?: string;
+}
 
 function toDTO(id: string, data: PlanDocument): PlanDTO {
   return {
@@ -27,6 +39,36 @@ export class PlanRepository {
     return snap.docs.map((doc) => toDTO(doc.id, doc.data() as PlanDocument));
   }
 
+  /**
+   * Página da lista de planos (infinite scroll). `listAll` continua servindo
+   * os demais consumidores. Busca casa contra `searchTokens` (prefixos por
+   * palavra de `name`, gerados por `buildSearchTokens` no `save`) via
+   * `array-contains`.
+   */
+  static async listPage(
+    params: PaginatedRequest<PlanListFilters>,
+  ): Promise<PaginatedResponse<PlanDTO>> {
+    const { cursor, limit, filters } = params;
+    let query: FirebaseFirestore.Query = this.col;
+    const search = filters?.search?.trim().toLowerCase();
+
+    if (search) {
+      query = query.where("searchTokens", "array-contains", search);
+    }
+
+    const orderBy: OrderByField[] = [
+      { field: "name", direction: "asc" },
+      { field: "__name__", direction: "asc", type: "docId" },
+    ];
+    return paginateQuery({
+      query,
+      orderBy,
+      cursor,
+      limit,
+      mapDoc: (doc) => toDTO(doc.id, doc.data() as PlanDocument),
+    });
+  }
+
   static async save(data: SavePlanDTO): Promise<PlanDTO> {
     const { planId, ...rest } = data;
     const ref = planId ? this.col.doc(planId) : this.col.doc();
@@ -41,6 +83,7 @@ export class PlanRepository {
 
     const payload: Record<string, unknown> = {
       ...rest,
+      searchTokens: buildSearchTokens(rest.name),
       updatedAt: FieldValue.serverTimestamp(),
     };
 

@@ -1,7 +1,15 @@
 import { httpsCallable } from 'firebase/functions';
+import type {
+  PaginatedRequestDTO,
+  PaginatedResponseDTO,
+} from 'frontend-shared/types/dtos/pagination.dto';
+import { functions } from 'frontend-shared/utils/firebase.util';
 
 import type { Plan, SavePlanDTO } from '@/models/plan.model';
-import { functions } from '@/utils/firebase.util';
+
+export interface PlanListFilters {
+  search?: string;
+}
 
 export default class PlanService {
   private static listPlansCallable = httpsCallable<void, Plan[]>(
@@ -9,18 +17,30 @@ export default class PlanService {
     'listPlansHandler',
   );
 
+  private static listPlansPageCallable = httpsCallable<
+    PaginatedRequestDTO<PlanListFilters>,
+    PaginatedResponseDTO<Plan>
+  >(functions, 'listPlansPageHandler');
+
   private static savePlanCallable = httpsCallable<SavePlanDTO, Plan>(
     functions,
     'savePlanHandler',
   );
 
-  private static deletePlanCallable = httpsCallable<
-    { planId: string },
-    void
-  >(functions, 'deletePlanHandler');
+  private static deletePlanCallable = httpsCallable<{ planId: string }, void>(
+    functions,
+    'deletePlanHandler',
+  );
 
   static async listPlans(): Promise<Plan[]> {
     const r = await this.listPlansCallable();
+    return r.data;
+  }
+
+  static async listPlansPage(
+    params: PaginatedRequestDTO<PlanListFilters>,
+  ): Promise<PaginatedResponseDTO<Plan>> {
+    const r = await this.listPlansPageCallable(params);
     return r.data;
   }
 

@@ -1,3 +1,9 @@
+import type { CompanyResume } from 'frontend-shared/models/company.model';
+import {
+  formatCompetencia,
+  parseCompetencia,
+  toDateInput,
+} from 'frontend-shared/utils/date.util';
 import type { RefObject } from 'react';
 import { useEffect, useId } from 'react';
 import { MdCheck, MdClose } from 'react-icons/md';
@@ -11,7 +17,6 @@ import {
 import { FormSelect } from '@/components/ui/form-select.component';
 import { MoneyInput } from '@/components/ui/money-input.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import type { CompanyResume } from '@/models/company.model';
 import {
   EDITABLE_TRANSACTION_STATUSES,
   FINANCE_CATEGORY_TYPE_LABELS,
@@ -31,11 +36,7 @@ import type {
   Transaction,
   TransactionType,
 } from '@/models/finance.model';
-import {
-  formatCompetencia,
-  parseCompetencia,
-  toDateInput,
-} from '@/utils/date.util';
+
 
 export type TransactionFieldName =
   | 'dueDate'

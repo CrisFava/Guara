@@ -5,6 +5,7 @@ import {
   redirect,
   useNavigate,
 } from '@tanstack/react-router';
+import type { Guide, SaveGuideDTO } from 'frontend-shared/models/guide.model';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { DefaultValues } from 'react-hook-form';
@@ -25,7 +26,6 @@ import type { MultiSelectOption } from '@/components/ui/multi-select.component';
 import { MultiSelect } from '@/components/ui/multi-select.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
 import { Tabs } from '@/components/ui/tabs.component';
-import type { Guide, SaveGuideDTO } from '@/models/guide.model';
 import { companiesQueryOptions } from '@/queries/company.queries';
 import {
   guideQueryOptions,

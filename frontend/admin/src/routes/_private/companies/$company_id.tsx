@@ -5,6 +5,9 @@ import {
   redirect,
   useNavigate,
 } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { formatCNPJ } from 'frontend-shared/formatters/formatCnpj';
+import { formatPhone } from 'frontend-shared/formatters/formatPhone';
 import { useState } from 'react';
 import {
   MdArrowBack,
@@ -27,9 +30,6 @@ import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.com
 import { Badge } from '@/components/ui/badge.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
 import { Tabs } from '@/components/ui/tabs.component';
-import { useAuth } from '@/contexts/auth.context';
-import { formatCNPJ } from '@/formatters/formatCnpj';
-import { formatPhone } from '@/formatters/formatPhone';
 import { adminsQueryOptions } from '@/queries/admin.queries';
 import {
   companyDetailQueryOptions,

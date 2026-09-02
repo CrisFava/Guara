@@ -1,4 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import type {
+  Company,
+  FinancialPaymentMethod,
+  SaveCompanyDTO,
+  TcvPaymentType,
+} from 'frontend-shared/models/company.model';
+import { fromDateInput, toDateInput } from 'frontend-shared/utils/date.util';
 import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
@@ -14,19 +21,13 @@ import { FormSelect } from '@/components/ui/form-select.component';
 import { MoneyInput } from '@/components/ui/money-input.component';
 import { MultiSelect } from '@/components/ui/multi-select.component';
 import { Section } from '@/components/ui/section.component';
-import type {
-  Company,
-  FinancialPaymentMethod,
-  SaveCompanyDTO,
-  TcvPaymentType,
-} from '@/models/company.model';
 import { adminsQueryOptions } from '@/queries/admin.queries';
 import { useSaveCompanyMutation } from '@/queries/company.queries';
 import {
   contractedServicesQueryOptions,
   useSaveContractedServiceMutation,
 } from '@/queries/contracted-service.queries';
-import { fromDateInput, toDateInput } from '@/utils/date.util';
+
 
 const FORM_ID = 'client-financial-form';
 
@@ -239,7 +240,11 @@ export function ClientFinancialTab({ company, onSaved }: Props) {
               control={control}
               rules={{ required: true }}
               render={({ field }) => (
-                <FormSelect label="Tipo de contrato *" {...field} value={field.value ?? ''}>
+                <FormSelect
+                  label="Tipo de contrato *"
+                  {...field}
+                  value={field.value ?? ''}
+                >
                   <option value="">Selecione...</option>
                   <option value="mrr">Recorrente (MRR)</option>
                   <option value="tcv">Fechado (TCV)</option>
@@ -435,7 +440,11 @@ export function ClientFinancialTab({ company, onSaved }: Props) {
             name="administrativeResponsibleUid"
             control={control}
             render={({ field }) => (
-              <FormSelect label="Responsável administrativo" {...field} value={field.value ?? ''}>
+              <FormSelect
+                label="Responsável administrativo"
+                {...field}
+                value={field.value ?? ''}
+              >
                 <option value="">Não definido</option>
                 {admins.map((admin) => (
                   <option key={admin.uid} value={admin.uid}>

@@ -1,4 +1,4 @@
-import type { UserAccessLevel } from '@/types/access-level.type';
+import type { UserAccessLevel } from '../types/access-level.type';
 
 const LABELS: Record<UserAccessLevel, string> = {
   owner: 'Proprietário',

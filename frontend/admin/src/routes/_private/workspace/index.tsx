@@ -1,20 +1,23 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
+import { formatDateShort } from 'frontend-shared/formatters/formatDate';
+import { APPROVED_COLUMN_ID } from 'frontend-shared/models/admin-tasks-board.model';
+import type { Task } from 'frontend-shared/models/task.model';
 import { useMemo, useState } from 'react';
 import { MdChevronRight, MdOutlineDashboard } from 'react-icons/md';
 
 import { AttentionWidget } from '@/components/dashboard/attention-widget.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
-import { useAuth } from '@/contexts/auth.context';
-import { formatDateShort } from '@/formatters/formatDate';
 import { useWorkspaceFilter } from '@/hooks/use-workspace-filter.hook';
-import { APPROVED_COLUMN_ID } from '@/models/admin-tasks-board.model';
-import type { Task } from '@/models/task.model';
 import { companiesQueryOptions } from '@/queries/company.queries';
 import { taskCategoriesQueryOptions } from '@/queries/task-category.queries';
 import { tasksQueryOptions } from '@/queries/task.queries';
 import { companyColor, companyInitials } from '@/utils/company-color.util';
-import { getMyAttentionTasks, getStaleCompanies } from '@/utils/dashboard-insights.util';
+import {
+  getMyAttentionTasks,
+  getStaleCompanies,
+} from '@/utils/dashboard-insights.util';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -150,7 +153,10 @@ function WorkspaceOverview() {
         <>
           <AttentionWidget
             taskCount={myTasks.length}
-            staleCompanies={staleCompanies}
+            staleCompanies={staleCompanies.map((s) => ({
+              companyId: s.company.companyId,
+              displayName: s.company.displayName,
+            }))}
           />
 
           <TaskListSection
@@ -244,7 +250,10 @@ function TaskListSection({
                 <span className="shrink-0 text-[11px] text-text-muted">
                   {formatDateShort(task.dueDate)}
                 </span>
-                <MdChevronRight size={14} className="shrink-0 text-text-muted" />
+                <MdChevronRight
+                  size={14}
+                  className="shrink-0 text-text-muted"
+                />
               </Link>
             );
           })}

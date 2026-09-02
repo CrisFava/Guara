@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Notification } from 'frontend-shared/models/notification.model';
 
-import type { Notification } from '@/models/notification.model';
 import NotificationService from '@/services/notification.service';
 
 export const notificationKeys = {

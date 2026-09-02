@@ -1,22 +1,35 @@
 import { httpsCallable } from 'firebase/functions';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-
 import type {
   RealEstate,
   RealEstateStatus,
   SaveRealEstateDTO,
-} from '@/models/real-estate.model';
-import { functions, storage } from '@/utils/firebase.util';
+} from 'frontend-shared/models/real-estate.model';
+import type {
+  PaginatedRequestDTO,
+  PaginatedResponseDTO,
+} from 'frontend-shared/types/dtos/pagination.dto';
+import { functions, storage } from 'frontend-shared/utils/firebase.util';
+
 import type {
   ImportRealEstateResult,
   ImportRealEstateRow,
 } from '@/utils/real-estate-spreadsheet';
+
+export interface RealEstateListFilters {
+  search?: string;
+}
 
 export default class RealEstateService {
   private static listCallable = httpsCallable<
     { companyId: string },
     RealEstate[]
   >(functions, 'listRealEstateHandler');
+
+  private static listPageCallable = httpsCallable<
+    { companyId: string } & PaginatedRequestDTO<RealEstateListFilters>,
+    PaginatedResponseDTO<RealEstate>
+  >(functions, 'listRealEstatePageHandler');
 
   private static saveCallable = httpsCallable<SaveRealEstateDTO, RealEstate>(
     functions,
@@ -45,6 +58,14 @@ export default class RealEstateService {
 
   static async listRealEstate(companyId: string): Promise<RealEstate[]> {
     const r = await this.listCallable({ companyId });
+    return r.data;
+  }
+
+  static async listRealEstatePage(
+    companyId: string,
+    params: PaginatedRequestDTO<RealEstateListFilters>,
+  ): Promise<PaginatedResponseDTO<RealEstate>> {
+    const r = await this.listPageCallable({ companyId, ...params });
     return r.data;
   }
 

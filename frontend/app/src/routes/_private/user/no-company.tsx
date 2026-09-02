@@ -20,8 +20,8 @@ function NoCompanySelected() {
             Nenhuma empresa selecionada
           </h2>
           <p className="mt-1 text-[13px] text-text-sub">
-            Acesse pelo link enviado pela sua empresa, ou entre em contato com
-            o administrador.
+            Acesse pelo link enviado pela sua empresa, ou entre em contato com o
+            administrador.
           </p>
         </div>
       </div>

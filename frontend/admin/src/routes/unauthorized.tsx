@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
+import { getSessionUser } from 'frontend-shared/server/session';
 import { MdLockOutline } from 'react-icons/md';
 
-import { getSessionUser } from '@/server/session';
 
 const APP_SIGNIN_URL = import.meta.env.VITE_APP_URL
   ? `${import.meta.env.VITE_APP_URL}/auth/signin`

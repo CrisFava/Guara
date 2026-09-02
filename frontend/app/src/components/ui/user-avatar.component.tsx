@@ -16,7 +16,12 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-export function UserAvatar({ name, photoUrl, className = '', initialsClassName = '' }: UserAvatarProps) {
+export function UserAvatar({
+  name,
+  photoUrl,
+  className = '',
+  initialsClassName = '',
+}: UserAvatarProps) {
   const initials = name ? getInitials(name) : '?';
 
   return (
@@ -25,7 +30,9 @@ export function UserAvatar({ name, photoUrl, className = '', initialsClassName =
         <img src={photoUrl} alt="" className="h-full w-full object-cover" />
       ) : (
         <div className="flex h-full w-full items-center justify-center">
-          <span className={`font-black text-white ${initialsClassName}`}>{initials}</span>
+          <span className={`font-black text-white ${initialsClassName}`}>
+            {initials}
+          </span>
         </div>
       )}
     </div>

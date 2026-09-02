@@ -1,27 +1,18 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useAuth } from 'frontend-shared/contexts/auth.context';
 
 import { AttentionWidget } from '@/components/dashboard/attention-widget.component';
 import { ModuleCard } from '@/components/dashboard/module-card.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
 import { ADMIN_MODULES } from '@/constants/admin-modules.const';
-import { useAuth } from '@/contexts/auth.context';
-import { companiesQueryOptions } from '@/queries/company.queries';
-import { tasksQueryOptions } from '@/queries/task.queries';
+import { dashboardAttentionQueryOptions } from '@/queries/dashboard.queries';
 import type { AdminModule } from '@/types/admin-module.type';
-import {
-  getMyAttentionTasks,
-  getStaleCompanies,
-} from '@/utils/dashboard-insights.util';
 
 export const Route = createFileRoute('/_private/')({
   ssr: false,
   loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(tasksQueryOptions()),
-      context.queryClient.ensureQueryData(companiesQueryOptions()),
-    ]),
+    context.queryClient.ensureQueryData(dashboardAttentionQueryOptions()),
   component: AdminDashboard,
 });
 
@@ -40,18 +31,7 @@ function AdminDashboard() {
     return !userPermissions.includes(mod.permission);
   };
 
-  const { data: tasks } = useSuspenseQuery(tasksQueryOptions());
-  const { data: companies } = useSuspenseQuery(companiesQueryOptions());
-
-  const [now] = useState(() => Date.now());
-  const myTasks = useMemo(
-    () => getMyAttentionTasks(tasks, companies, userProfile?.uid ?? '', now),
-    [tasks, companies, userProfile?.uid, now],
-  );
-  const staleCompanies = useMemo(
-    () => getStaleCompanies(companies, tasks, 7, now),
-    [companies, tasks, now],
-  );
+  const { data: attention } = useSuspenseQuery(dashboardAttentionQueryOptions());
 
   return (
     <AdminPageContainer>
@@ -67,8 +47,8 @@ function AdminDashboard() {
       </div>
 
       <AttentionWidget
-        taskCount={myTasks.length}
-        staleCompanies={staleCompanies}
+        taskCount={attention.taskCount}
+        staleCompanies={attention.staleCompanies}
       />
 
       {/* Sections */}

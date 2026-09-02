@@ -2,7 +2,7 @@ import { MutationCache, QueryCache, QueryClient, type Query } from '@tanstack/re
 import { FirebaseError } from 'firebase/app';
 import { toast } from 'react-toastify';
 
-import { mapFirebaseError } from '@/utils/mapFirebaseError.util';
+import { mapFirebaseError } from './mapFirebaseError.util';
 
 // Queries de fundo (ex: notificações) marcam `meta.silentOnUnauthenticated`
 // porque disparam sozinhas assim que o usuário autentica — se pegarem o token

@@ -1,11 +1,11 @@
+import {
+  PROPERTY_FEATURE_GROUPS,
+  PROPERTY_FEATURE_LABELS,
+} from 'frontend-shared/models/real-estate.model';
 import { Controller, useFormContext } from 'react-hook-form';
 
 import type { FormValues } from './form.component';
 
-import {
-  PROPERTY_FEATURE_GROUPS,
-  PROPERTY_FEATURE_LABELS,
-} from '@/models/real-estate.model';
 
 export function RealEstateFeaturesTab() {
   const { control } = useFormContext<FormValues>();

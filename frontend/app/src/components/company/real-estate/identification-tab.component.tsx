@@ -1,3 +1,9 @@
+import {
+  PROPERTY_TYPE_LABELS,
+  PROPERTY_TYPES,
+  REAL_ESTATE_PURPOSE_LABELS,
+  REAL_ESTATE_PURPOSES,
+} from 'frontend-shared/models/real-estate.model';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 
 import type { FormValues } from './form.component';
@@ -5,12 +11,6 @@ import type { FormValues } from './form.component';
 import { FormInput } from '@/components/ui/form-input.component';
 import { FormSelect } from '@/components/ui/form-select.component';
 import { PhoneInput } from '@/components/ui/phone-input.component';
-import {
-  PROPERTY_TYPE_LABELS,
-  PROPERTY_TYPES,
-  REAL_ESTATE_PURPOSE_LABELS,
-  REAL_ESTATE_PURPOSES,
-} from '@/models/real-estate.model';
 
 export function RealEstateIdentificationTab() {
   const {

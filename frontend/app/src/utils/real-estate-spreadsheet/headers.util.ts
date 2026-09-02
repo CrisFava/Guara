@@ -1,4 +1,3 @@
-import { BRAZILIAN_STATES } from '@/constants/brazilian-states.const';
 import {
   DOCUMENTATION_STATUS_LABELS,
   DOCUMENTATION_STATUSES,
@@ -14,7 +13,9 @@ import {
   REAL_ESTATE_PURPOSES,
   REAL_ESTATE_STATUS_LABELS,
   REAL_ESTATE_STATUSES,
-} from '@/models/real-estate.model';
+} from 'frontend-shared/models/real-estate.model';
+
+import { BRAZILIAN_STATES } from '@/constants/brazilian-states.const';
 
 /**
  * Cabeçalhos da planilha (modelo, exportação e importação usam os mesmos
@@ -189,4 +190,3 @@ function buildReferenceRows(): (string | number)[][] {
     ],
   ];
 }
-

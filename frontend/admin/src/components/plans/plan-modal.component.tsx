@@ -20,7 +20,10 @@ import type {
   PlanFeature,
   SavePlanDTO,
 } from '@/models/plan.model';
-import { useDeletePlanMutation, useSavePlanMutation } from '@/queries/plan.queries';
+import {
+  useDeletePlanMutation,
+  useSavePlanMutation,
+} from '@/queries/plan.queries';
 
 interface FormValues {
   name: string;
@@ -228,7 +231,11 @@ export function PlanModal({ plan, onClose, onSaved, onDeleted }: Props) {
               )}
             </div>
             <div className="flex gap-3">
-              <button type="button" onClick={onClose} className="btn-ghost-border">
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-ghost-border"
+              >
                 Cancelar
               </button>
               <button

@@ -1,3 +1,4 @@
+import type { ScriptGuideBlock } from 'frontend-shared/models/guide.model';
 import {
   MdAdd,
   MdDelete,
@@ -5,7 +6,6 @@ import {
   MdKeyboardArrowUp,
 } from 'react-icons/md';
 
-import type { ScriptGuideBlock } from '@/models/guide.model';
 
 interface ScriptGuideBlocksFieldProps {
   blocks: ScriptGuideBlock[];
@@ -32,7 +32,9 @@ export function ScriptGuideBlocksField({
 
   const moveBlock = (index: number, direction: -1 | 1) => {
     const targetIndex = index + direction;
-    if (targetIndex < 0 || targetIndex >= blocks.length) {return;}
+    if (targetIndex < 0 || targetIndex >= blocks.length) {
+      return;
+    }
 
     const reordered = [...blocks];
     const [moved] = reordered.splice(index, 1);

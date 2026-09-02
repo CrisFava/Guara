@@ -1,5 +1,6 @@
-import type { UserAccessLevel } from '@/types/access-level.type';
-import type { CustomClaims } from '@/types/custom-claims.type';
+import type { UserAccessLevel } from 'frontend-shared/types/access-level.type';
+import type { CustomClaims } from 'frontend-shared/types/custom-claims.type';
+
 import type { RouteAccessLevel } from '@/types/route-access.type';
 
 export function checkRouteAccess(

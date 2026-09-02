@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Notification } from 'frontend-shared/models/notification.model';
 
-import type { Notification } from '@/models/notification.model';
 import NotificationService from '@/services/notification.service';
 
 export const notificationKeys = {
@@ -62,7 +62,9 @@ export function useMarkNotificationReadMutation() {
 
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: notificationKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount() });
+      queryClient.invalidateQueries({
+        queryKey: notificationKeys.unreadCount(),
+      });
     },
   });
 }

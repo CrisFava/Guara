@@ -1,9 +1,20 @@
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/https";
 
-import { database } from "functions-shared";
+import {
+  APPROVED_COLUMN_ID,
+  database,
+  paginateQuery,
+  type OrderByField,
+  type PaginatedRequest,
+  type PaginatedResponse,
+} from "functions-shared";
 import { TaskDocument } from "../types/task.document";
 import { TaskDTO, SaveTaskDTO } from "../types/task.dto";
+
+export interface DeliveriesListFilters {
+  companyIds?: string[];
+}
 
 function toDTO(id: string, data: TaskDocument): TaskDTO {
   return {
@@ -81,6 +92,35 @@ export class TaskRepository {
   static async listAll(): Promise<TaskDTO[]> {
     const snap = await this.col.orderBy("dueDate", "asc").get();
     return snap.docs.map((doc) => toDTO(doc.id, doc.data() as TaskDocument));
+  }
+
+  /** Página de "Entregas" (workspace/history) — tarefas aprovadas, opcionalmente restritas a `companyIds` (filtro de workspace). */
+  static async listDeliveriesPage(
+    params: PaginatedRequest<DeliveriesListFilters>,
+  ): Promise<PaginatedResponse<TaskDTO>> {
+    const { cursor, limit, filters } = params;
+
+    let query: FirebaseFirestore.Query = this.col.where(
+      "status",
+      "==",
+      APPROVED_COLUMN_ID,
+    );
+    if (filters?.companyIds && filters.companyIds.length > 0) {
+      // Limite do operador "in" do Firestore.
+      query = query.where("companyId", "in", filters.companyIds.slice(0, 30));
+    }
+
+    const orderBy: OrderByField[] = [
+      { field: "updatedAt", direction: "desc", type: "timestamp" },
+      { field: "__name__", direction: "desc", type: "docId" },
+    ];
+    return paginateQuery({
+      query,
+      orderBy,
+      cursor,
+      limit,
+      mapDoc: (doc) => toDTO(doc.id, doc.data() as TaskDocument),
+    });
   }
 
   static async listWithMedia(): Promise<TaskDTO[]> {

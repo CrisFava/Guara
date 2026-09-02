@@ -1,5 +1,7 @@
-import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
+import { useDebouncedValue } from 'frontend-shared/hooks/use-debounced-value.hook';
 import { useState } from 'react';
 import { MdAdd } from 'react-icons/md';
 
@@ -9,7 +11,10 @@ import type { ListFilterOption } from '@/components/ui/list-toolbar.component';
 import { ListToolbar } from '@/components/ui/list-toolbar.component';
 import { AdminPageContainer } from '@/components/ui/page-container.component';
 import { adminsQueryOptions } from '@/queries/admin.queries';
-import { companiesQueryOptions, companyKeys } from '@/queries/company.queries';
+import {
+  companiesInfiniteQueryOptions,
+  companyKeys,
+} from '@/queries/company.queries';
 import { contractedServicesQueryOptions } from '@/queries/contracted-service.queries';
 import type { RouteAccessLevel } from '@/types/route-access.type';
 import { checkRouteAccess } from '@/utils/checkRouteAccess.util';
@@ -40,43 +45,46 @@ export const Route = createFileRoute('/_private/companies/')({
       throw redirect({ to: '/unauthorized' });
     }
   },
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(companiesQueryOptions()),
+  loader: ({ context }) => {
+    // Não bloqueia a navegação — só aquece o cache da primeira página, como
+    // melhor esforço (a lista mostra seu próprio spinner enquanto carrega).
+    void context.queryClient.prefetchInfiniteQuery(
+      companiesInfiniteQueryOptions({ stage: 'todos' }),
+    );
+    return Promise.all([
       context.queryClient.ensureQueryData(adminsQueryOptions()),
       context.queryClient.ensureQueryData(contractedServicesQueryOptions()),
-    ]),
+    ]);
+  },
   component: AdminCompanies,
 });
 
 function AdminCompanies() {
-  const { data: companies } = useSuspenseQuery(companiesQueryOptions());
   const { filter } = Route.useSearch();
   const activeFilter = filter ?? 'todos';
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [showModal, setShowModal] = useState(false);
 
-  const filtered = (() => {
-    let list = companies.filter((c) =>
-      filter === 'inativos'
-        ? c.companyStage === 'inactive'
-        : c.companyStage !== 'inactive',
-    );
+  const {
+    data,
+    isPending,
+    isFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    error,
+    refetch,
+  } = useInfiniteQuery(
+    companiesInfiniteQueryOptions({
+      stage: activeFilter,
+      search: debouncedSearch.trim() || undefined,
+    }),
+  );
 
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        (c) =>
-          c.displayName.toLowerCase().includes(q) ||
-          c.legalInformation.tradeName?.toLowerCase().includes(q) ||
-          c.contact.email.toLowerCase().includes(q),
-      );
-    }
-
-    return list;
-  })();
+  const companies = data?.pages.flatMap((page) => page.items) ?? [];
 
   const handleSaved = () => {
     setShowModal(false);
@@ -94,13 +102,19 @@ function AdminCompanies() {
             Base central de clientes
           </p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="btn-primary shrink-0 px-4 py-2.5"
-        >
-          <MdAdd size={18} />
-          Novo cliente
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <RefreshButton
+            onRefresh={() => refetch()}
+            isRefreshing={isFetching && !isFetchingNextPage}
+          />
+          <button
+            onClick={() => setShowModal(true)}
+            className="btn-primary px-4 py-2.5"
+          >
+            <MdAdd size={18} />
+            Novo cliente
+          </button>
+        </div>
       </div>
 
       <ListToolbar
@@ -117,7 +131,15 @@ function AdminCompanies() {
         }
       />
 
-      <CompaniesTable companies={filtered} isLoading={false} />
+      <CompaniesTable
+        companies={companies}
+        isLoading={isPending}
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        fetchNextPage={fetchNextPage}
+        error={error}
+        onRetry={() => refetch()}
+      />
 
       {showModal && (
         <CreateCompanyModal

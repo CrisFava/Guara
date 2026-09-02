@@ -1,11 +1,4 @@
 import {
-  COLUMN_KEYS,
-  buildSheetData,
-  type ColumnKey,
-  type RealEstateSheetData,
-} from './headers.util';
-
-import {
   DOCUMENTATION_STATUS_LABELS,
   FURNISHINGS_LABELS,
   PROPERTY_FEATURE_LABELS,
@@ -14,7 +7,15 @@ import {
   REAL_ESTATE_PURPOSE_LABELS,
   REAL_ESTATE_STATUS_LABELS,
   type RealEstate,
-} from '@/models/real-estate.model';
+} from 'frontend-shared/models/real-estate.model';
+
+import {
+  COLUMN_KEYS,
+  buildSheetData,
+  type ColumnKey,
+  type RealEstateSheetData,
+} from './headers.util';
+
 
 function getExportValue(item: RealEstate, key: ColumnKey): string | number {
   switch (key) {

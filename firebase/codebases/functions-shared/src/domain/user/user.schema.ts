@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { checkPhone } from "../../validations/checkPhone";
-import { stripMask } from "../../validations/mask.util";
+import { maskPhone, stripMask } from "../../validations/mask.util";
 
 export default class UserSchema {
   static completeProfileSchema = z.object({
@@ -10,7 +10,9 @@ export default class UserSchema {
       .string()
       .nullish()
       .transform((v) => (v ? stripMask(v) : undefined))
-      .refine((v) => v === undefined || checkPhone(v), "Celular inválido!"),
+      .refine((v) => v === undefined || checkPhone(v), "Celular inválido!")
+      // Validado sobre os dígitos, salvo COM máscara (ver DICTIONARY.md).
+      .transform((v) => (v ? maskPhone(v) : undefined)),
   });
 
   static updateProfileSchema = z.object({
@@ -20,7 +22,9 @@ export default class UserSchema {
       .string()
       .nullish()
       .transform((v) => (v ? stripMask(v) : undefined))
-      .refine((v) => v === undefined || checkPhone(v), "Celular inválido!"),
+      .refine((v) => v === undefined || checkPhone(v), "Celular inválido!")
+      // Validado sobre os dígitos, salvo COM máscara (ver DICTIONARY.md).
+      .transform((v) => (v ? maskPhone(v) : undefined)),
   });
 
   static deleteAccountSchema = z.object({

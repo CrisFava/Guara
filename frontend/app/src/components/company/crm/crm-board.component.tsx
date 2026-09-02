@@ -1,15 +1,21 @@
+import { RefreshButton } from 'frontend-shared/components/refresh-button.component';
+import {
+  CRM_COLUMN_COLOR_PRESETS,
+  DEAL_STATUS_LABELS,
+  DEAL_STATUSES,
+} from 'frontend-shared/models/lead.model';
+import type {
+  CrmColumn,
+  CrmTag,
+  DealStatus,
+  Lead,
+} from 'frontend-shared/models/lead.model';
 import { useMemo, useRef, useState } from 'react';
 import { MdAdd, MdCheck, MdDeleteOutline } from 'react-icons/md';
 import { toast } from 'react-toastify';
 
 import { LeadCard } from '@/components/company/crm/lead-card.component';
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
-import {
-  CRM_COLUMN_COLOR_PRESETS,
-  DEAL_STATUS_LABELS,
-  DEAL_STATUSES,
-} from '@/models/lead.model';
-import type { CrmColumn, CrmTag, DealStatus, Lead } from '@/models/lead.model';
 import {
   useAddCrmColumnMutation,
   useRemoveCrmColumnMutation,
@@ -25,6 +31,8 @@ interface CrmBoardProps {
   tags: CrmTag[];
   onLeadClick: (lead: Lead) => void;
   onNewLead: () => void;
+  onRefresh: () => void;
+  isRefreshing: boolean;
 }
 
 export function CrmBoard({
@@ -35,6 +43,8 @@ export function CrmBoard({
   tags,
   onLeadClick,
   onNewLead,
+  onRefresh,
+  isRefreshing,
 }: CrmBoardProps) {
   const updateStatus = useUpdateLeadStatusMutation(companyId);
   const reorderColumns = useReorderCrmColumnsMutation(companyId, funnelId);
@@ -165,14 +175,17 @@ export function CrmBoard({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={onNewLead}
-          className="btn-primary shrink-0 px-4"
-        >
-          <MdAdd size={16} />
-          Novo lead
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <RefreshButton onRefresh={onRefresh} isRefreshing={isRefreshing} />
+          <button
+            type="button"
+            onClick={onNewLead}
+            className="btn-primary px-4"
+          >
+            <MdAdd size={16} />
+            Novo lead
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-1 overflow-hidden">

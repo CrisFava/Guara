@@ -1,3 +1,7 @@
+import type {
+  AuditLogModel,
+  AuditAction,
+} from 'frontend-shared/models/audit.model';
 import {
   MdPersonAdd,
   MdEdit,
@@ -8,7 +12,6 @@ import {
   MdOutlineDashboard,
 } from 'react-icons/md';
 
-import type { AuditLogModel, AuditAction } from '@/models/audit.model';
 
 export interface AuditActionMeta {
   icon: React.ElementType;

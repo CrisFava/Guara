@@ -1,33 +1,33 @@
 import { useNavigate } from '@tanstack/react-router';
+import { InfiniteScrollGrid } from 'frontend-shared/components/infinite-scroll-grid.component';
+import { formatPhone } from 'frontend-shared/formatters/formatPhone';
+import type { Company } from 'frontend-shared/models/company.model';
 import { MdChevronRight, MdOutlinePeople } from 'react-icons/md';
 
-import { formatPhone } from '@/formatters/formatPhone';
-import type { Company } from '@/models/company.model';
 import { companyColor, companyInitials } from '@/utils/company-color.util';
 
 interface ClientsListProps {
   companies: Company[];
 }
 
+const emptyState = (
+  <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12">
+    <MdOutlinePeople size={24} className="text-text-muted" />
+    <p className="text-[13px] text-text-muted">Nenhum cliente encontrado.</p>
+  </div>
+);
+
 export function ClientsList({ companies }: ClientsListProps) {
   const navigate = useNavigate();
 
-  if (companies.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12">
-        <MdOutlinePeople size={24} className="text-text-muted" />
-        <p className="text-[13px] text-text-muted">
-          Nenhum cliente encontrado.
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="divide-y divide-border rounded-xl border border-border bg-card">
-      {companies.map((company) => (
+    <InfiniteScrollGrid
+      items={companies}
+      getItemId={(company) => company.companyId}
+      emptyState={emptyState}
+      className="divide-y divide-border rounded-xl border border-border bg-card"
+      renderItem={(company) => (
         <button
-          key={company.companyId}
           type="button"
           onClick={() =>
             navigate({
@@ -64,7 +64,7 @@ export function ClientsList({ companies }: ClientsListProps) {
 
           <MdChevronRight size={16} className="shrink-0 text-text-muted" />
         </button>
-      ))}
-    </div>
+      )}
+    />
   );
 }

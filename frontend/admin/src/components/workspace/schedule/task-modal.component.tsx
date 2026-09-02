@@ -1,12 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
+import { COLUMN_COLOR_PRESETS } from 'frontend-shared/models/admin-tasks-board.model';
+import type { AdminTasksBoardColumn } from 'frontend-shared/models/admin-tasks-board.model';
+import type { AdminProfile } from 'frontend-shared/models/admin.model';
+import type { CompanyResume } from 'frontend-shared/models/company.model';
+import type {
+  Task,
+  TaskCategory,
+  SaveTaskDTO,
+} from 'frontend-shared/models/task.model';
 import { useState, useEffect } from 'react';
-import {
-  MdClose,
-  MdDelete,
-  MdPeople,
-} from 'react-icons/md';
+import { MdClose, MdDelete, MdPeople } from 'react-icons/md';
 import { toast } from 'react-toastify';
-
 
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
 import { ReferenceImages } from '@/components/tasks/reference-images.component';
@@ -15,16 +19,14 @@ import { FormInput } from '@/components/ui/form-input.component';
 import { FormSelect } from '@/components/ui/form-select.component';
 import { MultiSelect } from '@/components/ui/multi-select.component';
 import { Spinner } from '@/components/ui/spinner.component';
-import type { AdminProfile } from '@/models/admin.model';
-import type { CompanyResume } from '@/models/company.model';
-import { COLUMN_COLOR_PRESETS } from '@/models/admin-tasks-board.model';
-import type { AdminTasksBoardColumn } from '@/models/admin-tasks-board.model';
-import type { Task, TaskCategory, SaveTaskDTO } from '@/models/task.model';
 import {
   taskTagsQueryOptions,
   useSaveTaskTagMutation,
 } from '@/queries/task-category.queries';
-import { useDeleteTaskMutation, useSaveTaskMutation } from '@/queries/task.queries';
+import {
+  useDeleteTaskMutation,
+  useSaveTaskMutation,
+} from '@/queries/task.queries';
 
 interface TaskModalProps {
   task?: Task;
@@ -39,7 +41,6 @@ interface TaskModalProps {
   onSaved: (task: Task) => void;
   onDeleted?: (taskId: string) => void;
 }
-
 
 export function TaskModal({
   task,
@@ -69,11 +70,17 @@ export function TaskModal({
     task.assignedTo.includes(currentUid);
 
   const [title, setTitle] = useState(task?.title ?? '');
-  const [companyId, setCompanyId] = useState(task?.companyId ?? (companies[0]?.companyId ?? ''));
-  const [categoryId, setCategoryId] = useState(task?.categoryId ?? (categories[0]?.categoryId ?? ''));
+  const [companyId, setCompanyId] = useState(
+    task?.companyId ?? companies[0]?.companyId ?? '',
+  );
+  const [categoryId, setCategoryId] = useState(
+    task?.categoryId ?? categories[0]?.categoryId ?? '',
+  );
   const [subcategoryId, setSubcategoryId] = useState(task?.subcategoryId ?? '');
   const [selectedTags, setSelectedTags] = useState<string[]>(task?.tags ?? []);
-  const [status, setStatus] = useState<string>(task?.status ?? (columns[0]?.columnId ?? 'requisitada'));
+  const [status, setStatus] = useState<string>(
+    task?.status ?? columns[0]?.columnId ?? 'requisitada',
+  );
   const [dueDate, setDueDate] = useState(() => {
     if (task?.dueDate) {
       return new Date(task.dueDate).toISOString().split('T')[0];
@@ -87,10 +94,16 @@ export function TaskModal({
   const [links, setLinks] = useState<string[]>(task?.referenceLinks ?? []);
   const [images, setImages] = useState<string[]>(task?.referenceImages ?? []);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
-  const [assignedTo, setAssignedTo] = useState<string[]>(task?.assignedTo ?? []);
+  const [assignedTo, setAssignedTo] = useState<string[]>(
+    task?.assignedTo ?? [],
+  );
 
   useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') {onClose();} };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
     document.addEventListener('keydown', handleEsc);
     return () => document.removeEventListener('keydown', handleEsc);
   }, [onClose]);
@@ -103,11 +116,19 @@ export function TaskModal({
 
   const handleSave = () => {
     const errs: Record<string, string> = {};
-    if (!title.trim()) {errs.title = 'Título obrigatório';}
-    if (!companyId) {errs.companyId = 'Selecione uma empresa';}
-    if (!dueDate) {errs.dueDate = 'Data de entrega obrigatória';}
+    if (!title.trim()) {
+      errs.title = 'Título obrigatório';
+    }
+    if (!companyId) {
+      errs.companyId = 'Selecione uma empresa';
+    }
+    if (!dueDate) {
+      errs.dueDate = 'Data de entrega obrigatória';
+    }
     setFieldErrors(errs);
-    if (Object.keys(errs).length > 0) {return;}
+    if (Object.keys(errs).length > 0) {
+      return;
+    }
 
     const dto: SaveTaskDTO = {
       ...(task?.taskId ? { taskId: task.taskId } : {}),
@@ -136,7 +157,9 @@ export function TaskModal({
   };
 
   const handleDelete = () => {
-    if (!task) {return;}
+    if (!task) {
+      return;
+    }
     deleteTask.mutate(task.taskId, {
       onSuccess: () => {
         toast.success('Tarefa excluída!');
@@ -149,7 +172,11 @@ export function TaskModal({
     <>
       <div
         className="modal-overlay bg-black/50"
-        onClick={(e) => { if (e.target === e.currentTarget) {onClose();} }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            onClose();
+          }
+        }}
       >
         <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
           {/* Header */}
@@ -171,7 +198,11 @@ export function TaskModal({
             {/* Tags (só admin — nunca aparece no modal do cliente) */}
             <MultiSelect
               label="Tags"
-              options={tags.map((t) => ({ value: t.tagId, label: t.name, color: t.color }))}
+              options={tags.map((t) => ({
+                value: t.tagId,
+                label: t.name,
+                color: t.color,
+              }))}
               selected={selectedTags}
               onChange={setSelectedTags}
               onCreateOption={async (name, color) => {
@@ -193,7 +224,9 @@ export function TaskModal({
               value={title}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                 setTitle(e.target.value);
-                if (fieldErrors.title) {setFieldErrors((p) => ({ ...p, title: '' }));}
+                if (fieldErrors.title) {
+                  setFieldErrors((p) => ({ ...p, title: '' }));
+                }
               }}
               disabled={!canEdit}
               error={fieldErrors.title}
@@ -206,7 +239,9 @@ export function TaskModal({
                 value={companyId}
                 onChange={(value) => {
                   setCompanyId(value);
-                  if (fieldErrors.companyId) {setFieldErrors((p) => ({ ...p, companyId: '' }));}
+                  if (fieldErrors.companyId) {
+                    setFieldErrors((p) => ({ ...p, companyId: '' }));
+                  }
                 }}
                 disabled={!canEdit}
                 error={fieldErrors.companyId}
@@ -236,7 +271,8 @@ export function TaskModal({
               </FormSelect>
             </div>
 
-            {(categories.find((c) => c.categoryId === categoryId)?.subcategories.length ?? 0) > 0 && (
+            {(categories.find((c) => c.categoryId === categoryId)?.subcategories
+              .length ?? 0) > 0 && (
               <div className="grid grid-cols-2 gap-4">
                 {/* Subcategoria */}
                 <FormSelect
@@ -259,7 +295,12 @@ export function TaskModal({
 
             <div className="grid grid-cols-2 gap-4">
               {/* Status */}
-              <FormSelect label="Quadro" value={status} onChange={setStatus} disabled={!canEdit}>
+              <FormSelect
+                label="Quadro"
+                value={status}
+                onChange={setStatus}
+                disabled={!canEdit}
+              >
                 {columns.map((col) => (
                   <option key={col.columnId} value={col.columnId}>
                     {col.name}
@@ -274,7 +315,9 @@ export function TaskModal({
                 value={dueDate}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                   setDueDate(e.target.value);
-                  if (fieldErrors.dueDate) {setFieldErrors((p) => ({ ...p, dueDate: '' }));}
+                  if (fieldErrors.dueDate) {
+                    setFieldErrors((p) => ({ ...p, dueDate: '' }));
+                  }
                 }}
                 disabled={!canEdit}
                 error={fieldErrors.dueDate}
@@ -304,7 +347,9 @@ export function TaskModal({
               images={images}
               onChange={canEdit ? setImages : undefined}
               pendingFiles={!isEditing ? pendingFiles : undefined}
-              onPendingFilesChange={!isEditing && canEdit ? setPendingFiles : undefined}
+              onPendingFilesChange={
+                !isEditing && canEdit ? setPendingFiles : undefined
+              }
               companyId={companyId}
               taskId={task?.taskId}
               readonly={!canEdit}

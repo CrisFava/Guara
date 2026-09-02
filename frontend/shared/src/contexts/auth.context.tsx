@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
-import type { UserProfile } from '@/models/user-profile.model';
-import type { CustomClaims } from '@/types/custom-claims.type';
+import type { UserProfile } from '../models/user-profile.model';
+import type { CustomClaims } from '../types/custom-claims.type';
 
 export interface AuthContextState {
   claims: CustomClaims | null;

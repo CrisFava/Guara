@@ -67,7 +67,12 @@ interface Props {
   onDeleted: (accountId: string) => void;
 }
 
-export function BankAccountModal({ account, onClose, onSaved, onDeleted }: Props) {
+export function BankAccountModal({
+  account,
+  onClose,
+  onSaved,
+  onDeleted,
+}: Props) {
   const isEditing = !!account;
   const saveAccount = useSaveFinanceAccountMutation();
   const deleteAccount = useDeleteFinanceAccountMutation();
@@ -95,7 +100,8 @@ export function BankAccountModal({ account, onClose, onSaved, onDeleted }: Props
       accountDigit: values.accountDigit.trim() || undefined,
       accountType: (values.accountType as AccountType) || undefined,
       holderName: values.holderName.trim() || undefined,
-      holderDocumentType: (values.holderDocumentType as HolderDocumentType) || undefined,
+      holderDocumentType:
+        (values.holderDocumentType as HolderDocumentType) || undefined,
       holderDocument: values.holderDocument || undefined,
       pixKey: values.pixKey.trim() || undefined,
       asaasWalletId: values.asaasWalletId.trim() || undefined,
@@ -180,7 +186,10 @@ export function BankAccountModal({ account, onClose, onSaved, onDeleted }: Props
                   error={errors.agency?.message}
                   {...register('agency')}
                 />
-                <FormInput label="Dígito da agência" {...register('agencyDigit')} />
+                <FormInput
+                  label="Dígito da agência"
+                  {...register('agencyDigit')}
+                />
               </div>
 
               <div className="form-grid">
@@ -189,7 +198,10 @@ export function BankAccountModal({ account, onClose, onSaved, onDeleted }: Props
                   error={errors.accountNumber?.message}
                   {...register('accountNumber')}
                 />
-                <FormInput label="Dígito da conta" {...register('accountDigit')} />
+                <FormInput
+                  label="Dígito da conta"
+                  {...register('accountDigit')}
+                />
               </div>
 
               <Controller
@@ -269,8 +281,9 @@ export function BankAccountModal({ account, onClose, onSaved, onDeleted }: Props
               </h3>
               <FormInput label="Wallet ID" {...register('asaasWalletId')} />
               <p className="text-[11px] text-text-muted">
-                Id da carteira (subconta) Asaas vinculada a esta conta. A chave de API
-                fica em Configurações → Integrações e vale pra todas as contas.
+                Id da carteira (subconta) Asaas vinculada a esta conta. A chave
+                de API fica em Configurações → Integrações e vale pra todas as
+                contas.
               </p>
             </div>
           </form>
@@ -289,7 +302,11 @@ export function BankAccountModal({ account, onClose, onSaved, onDeleted }: Props
               )}
             </div>
             <div className="flex gap-3">
-              <button type="button" onClick={onClose} className="btn-ghost-border">
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-ghost-border"
+              >
                 Cancelar
               </button>
               <button
