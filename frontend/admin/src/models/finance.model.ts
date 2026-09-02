@@ -236,11 +236,25 @@ export interface SaveAsaasSettingsDTO {
 export interface FinanceGeneralSettings {
   /** Conta usada nas Contas a Receber geradas automaticamente a partir do contrato (MRR/TCV) de cada empresa. */
   defaultReceivableAccountId?: string;
+  /** Conta usada nas entradas importadas do extrato Asaas. */
+  defaultAsaasAccountId?: string;
   updatedAt?: number;
 }
 
 export interface SaveFinanceGeneralSettingsDTO {
   defaultReceivableAccountId?: string;
+  defaultAsaasAccountId?: string;
+}
+
+export interface ImportAsaasTransactionsDTO {
+  startDate?: number;
+  finishDate?: number;
+}
+
+export interface ImportAsaasTransactionsResult {
+  imported: number;
+  skipped: number;
+  total: number;
 }
 
 export interface ProLaboreSettings {

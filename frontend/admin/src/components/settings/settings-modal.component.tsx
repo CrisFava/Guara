@@ -1,14 +1,8 @@
 import type { ElementType } from 'react';
 import { Suspense, useState } from 'react';
-import {
-  MdClose,
-  MdExtension,
-  MdOutlineCategory,
-  MdOutlinePayments,
-} from 'react-icons/md';
+import { MdClose, MdOutlineCategory, MdOutlinePayments } from 'react-icons/md';
 
 import { FinanceSettingsPanel } from '@/components/settings/finance-settings-panel.component';
-import { IntegrationsSettingsPanel } from '@/components/settings/integrations-settings-panel.component';
 import { TaskCategoriesSettingsPanel } from '@/components/settings/task-categories-settings-panel.component';
 import { UnsavedChangesModal } from '@/components/settings/unsaved-changes-modal.component';
 import { Spinner } from '@/components/ui/spinner.component';
@@ -22,7 +16,6 @@ const TABS: { key: SettingsModuleKey; icon: ElementType; label: string }[] = [
     label: 'Categorias de Tarefa',
   },
   { key: 'finance', icon: MdOutlinePayments, label: 'Financeiro' },
-  { key: 'integrations', icon: MdExtension, label: 'Integrações' },
 ];
 
 function PanelFallback() {
@@ -110,14 +103,6 @@ export function SettingsModal() {
             <div className={activeTab === 'finance' ? 'contents' : 'hidden'}>
               <Suspense fallback={<PanelFallback />}>
                 <FinanceSettingsPanel onDirtyChange={setFinanceDirty} />
-              </Suspense>
-            </div>
-
-            <div
-              className={activeTab === 'integrations' ? 'contents' : 'hidden'}
-            >
-              <Suspense fallback={<PanelFallback />}>
-                <IntegrationsSettingsPanel />
               </Suspense>
             </div>
           </div>

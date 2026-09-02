@@ -21,15 +21,17 @@ export class FinanceSettingsRepository {
     const data = snap.data() as FinanceGeneralSettingsDocument;
     return {
       defaultReceivableAccountId: data.defaultReceivableAccountId,
+      defaultAsaasAccountId: data.defaultAsaasAccountId,
       updatedAt: data.updatedAt?.toMillis(),
     };
   }
 
-  static async saveGeneral(
-    defaultReceivableAccountId: string | undefined,
-  ): Promise<FinanceGeneralSettingsDTO> {
+  static async saveGeneral(data: {
+    defaultReceivableAccountId?: string;
+    defaultAsaasAccountId?: string;
+  }): Promise<FinanceGeneralSettingsDTO> {
     await this.col.doc("general").set(
-      { defaultReceivableAccountId, updatedAt: FieldValue.serverTimestamp() },
+      { ...data, updatedAt: FieldValue.serverTimestamp() },
       { merge: true },
     );
     return this.getGeneral();

@@ -54,9 +54,9 @@ import {
 
 const STATUS_BADGE_VARIANT: Record<
   TransactionStatus,
-  'default' | 'success' | 'danger'
+  'warning' | 'success' | 'danger'
 > = {
-  previsto: 'default',
+  previsto: 'warning',
   realizado: 'success',
   atrasado: 'danger',
 };
@@ -65,6 +65,26 @@ function installmentLabel(t: Transaction): string {
   return t.installmentIndex && t.installmentTotal
     ? `${t.installmentIndex}/${t.installmentTotal}`
     : '—';
+}
+
+interface TextCellProps {
+  value: string;
+  onClick: () => void;
+  maxWidth: string;
+  className: string;
+}
+
+/** Célula de texto truncada (reticências) com o valor completo no `title` — evita que a linha cresça em altura com conteúdo longo (ex.: descrição). */
+function TextCell({ value, onClick, maxWidth, className }: TextCellProps) {
+  return (
+    <td
+      onClick={onClick}
+      title={value}
+      className={`cursor-pointer truncate px-4 py-3 text-[13px] ${maxWidth} ${className}`}
+    >
+      {value}
+    </td>
+  );
 }
 
 const COLUMN_HEADERS = [
@@ -84,6 +104,21 @@ const COLUMN_HEADERS = [
   'Conta',
 ];
 
+/**
+ * Colunas passadas ao `InfiniteScrollList` só pra gerar o cabeçalho certo — o
+ * `render` nunca é chamado de verdade, já que `renderRowOverride`/`prependRow`
+ * sempre supre a linha inteira (visualização ou edição), pois as colunas têm
+ * onClick individual por célula. Compartilhada pelas duas visões (fetch
+ * completo e paginada) pra manter cabeçalho/fundo/fonte centralizados no
+ * `InfiniteScrollList`, sem duplicar `<table>`/`<thead>` à mão.
+ */
+const TRANSACTION_COLUMNS: InfiniteScrollListColumn<Transaction>[] =
+  COLUMN_HEADERS.map((header, i) => ({
+    key: `col-${i}`,
+    header,
+    render: () => null,
+  }));
+
 interface TransactionRowProps {
   t: Transaction;
   isAnyRowEditing: boolean;
@@ -100,7 +135,7 @@ function TransactionRow({
 }: TransactionRowProps) {
   return (
     <tr className="group border-b border-border last:border-0 transition-colors hover:bg-bg/60">
-      <td className="whitespace-nowrap px-2 py-2.5">
+      <td className="whitespace-nowrap px-2 py-3">
         {!isAnyRowEditing && (
           <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
             <button
@@ -122,31 +157,34 @@ function TransactionRow({
           </div>
         )}
       </td>
-      <td
+      <TextCell
         onClick={() => startEdit(t, 'dueDate')}
-        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-      >
-        {formatDateShort(t.dueDate)}
-      </td>
-      <td
+        value={formatDateShort(t.dueDate)}
+        maxWidth="max-w-28"
+        className="text-text-sub"
+      />
+      <TextCell
         onClick={() => startEdit(t, 'paidDate')}
-        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-      >
-        {t.paidDate ? formatDateShort(t.paidDate) : '—'}
-      </td>
-      <td
+        value={t.paidDate ? formatDateShort(t.paidDate) : '—'}
+        maxWidth="max-w-28"
+        className="text-text-sub"
+      />
+      <TextCell
         onClick={() => startEdit(t, 'accrualDate')}
-        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-      >
-        {formatMonthYear(t.accrualDate)}
-      </td>
-      <td
+        value={formatMonthYear(t.accrualDate)}
+        maxWidth="max-w-24"
+        className="text-text-sub"
+      />
+      <TextCell
         onClick={() => startEdit(t, 'type')}
-        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-      >
-        {TRANSACTION_TYPE_LABELS[t.type]}
-      </td>
-      <td onClick={() => startEdit(t, 'status')} className="cursor-pointer px-4 py-2.5">
+        value={TRANSACTION_TYPE_LABELS[t.type]}
+        maxWidth="max-w-20"
+        className={[
+          'font-semibold',
+          t.type === 'entrada' ? 'text-success' : 'text-danger',
+        ].join(' ')}
+      />
+      <td onClick={() => startEdit(t, 'status')} className="cursor-pointer px-4 py-3 text-[13px]">
         <div className="flex items-center gap-1.5">
           <Badge variant={STATUS_BADGE_VARIANT[t.status]}>
             {TRANSACTION_STATUS_LABELS[t.status]}
@@ -168,58 +206,57 @@ function TransactionRow({
           )}
         </div>
       </td>
-      <td
+      <TextCell
         onClick={() => startEdit(t, 'category')}
-        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text"
-      >
-        {FINANCE_CATEGORY_TYPE_LABELS[t.category]}
-      </td>
-      <td
+        value={FINANCE_CATEGORY_TYPE_LABELS[t.category]}
+        maxWidth="max-w-36"
+        className="text-text"
+      />
+      <TextCell
         onClick={() => startEdit(t, 'subcategory')}
-        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-      >
-        {t.subcategoryName ?? '—'}
-      </td>
-      <td
+        value={t.subcategoryName ?? '—'}
+        maxWidth="max-w-36"
+        className="text-text-sub"
+      />
+      <TextCell
         onClick={() => startEdit(t, 'description')}
-        className="cursor-pointer px-4 py-2.5 text-text-sub"
-      >
-        {t.description ?? '—'}
-      </td>
-      <td
+        value={t.description ?? '—'}
+        maxWidth="max-w-56"
+        className="text-text-sub"
+      />
+      <TextCell
         onClick={() => startEdit(t, 'company')}
-        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-      >
-        {t.companyName ?? '—'}
-      </td>
-      <td
+        value={t.companyName ?? '—'}
+        maxWidth="max-w-40"
+        className="text-text-sub"
+      />
+      <TextCell
         onClick={() => startEdit(t, 'amount')}
+        value={`${t.type === 'entrada' ? '+ ' : '- '}${formatCurrency(t.amount)}`}
+        maxWidth="max-w-32"
         className={[
-          'cursor-pointer whitespace-nowrap px-4 py-2.5 font-semibold',
+          'font-semibold',
           t.type === 'entrada' ? 'text-success' : 'text-danger',
         ].join(' ')}
-      >
-        {t.type === 'entrada' ? '+ ' : '- '}
-        {formatCurrency(t.amount)}
-      </td>
-      <td
+      />
+      <TextCell
         onClick={() => startEdit(t, 'paymentMethod')}
-        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-      >
-        {PAYMENT_METHOD_LABELS[t.paymentMethod]}
-      </td>
-      <td
+        value={PAYMENT_METHOD_LABELS[t.paymentMethod]}
+        maxWidth="max-w-36"
+        className="text-text-sub"
+      />
+      <TextCell
         onClick={() => startEdit(t, 'installmentIndex')}
-        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-      >
-        {installmentLabel(t)}
-      </td>
-      <td
+        value={installmentLabel(t)}
+        maxWidth="max-w-16"
+        className="text-text-sub"
+      />
+      <TextCell
         onClick={() => startEdit(t, 'account')}
-        className="cursor-pointer whitespace-nowrap px-4 py-2.5 text-text-sub"
-      >
-        {t.accountName}
-      </td>
+        value={t.accountName}
+        maxWidth="max-w-36"
+        className="text-text-sub"
+      />
     </tr>
   );
 }
@@ -478,74 +515,61 @@ function PendingTransactionsTab({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full text-left text-[13px]">
-          <thead>
-            <tr className="border-b border-border bg-bg/50 text-[11px] uppercase tracking-wide text-text-muted">
-              {COLUMN_HEADERS.map((h, i) => (
-                <th key={i} className="whitespace-nowrap px-2 py-2.5 font-semibold">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {editingId === NEW_ROW_ID && draft && (
-              <EditableTransactionRow
-                key={`new-${newRowSeq}`}
-                draft={draft}
-                isNewRow
-                companies={companies}
-                subcategories={subcategories}
-                accounts={accounts}
-                isSaving={isSaving}
-                fieldRefs={fieldRefs}
-                focusField={focusField}
-                errors={fieldErrors}
-                onChange={updateDraft}
-                onSave={() => void handleSave()}
-                onCancel={requestCancel}
-              />
-            )}
-
-            {filtered.length === 0 && editingId !== NEW_ROW_ID && (
-              <tr>
-                <td colSpan={14} className="px-4 py-10 text-center text-text-muted">
-                  Nenhum lançamento encontrado.
-                </td>
-              </tr>
-            )}
-
-            {filtered.map((t) =>
-              t.transactionId === editingId && draft ? (
-                <EditableTransactionRow
-                  key={t.transactionId}
-                  draft={draft}
-                  installmentTotal={t.installmentTotal}
-                  companies={companies}
-                  subcategories={subcategories}
-                  accounts={accounts}
-                  isSaving={isSaving}
-                  fieldRefs={fieldRefs}
-                  focusField={focusField}
-                  errors={fieldErrors}
-                  onChange={updateDraft}
-                  onSave={() => void handleSave()}
-                  onCancel={requestCancel}
-                />
-              ) : (
-                <TransactionRow
-                  key={t.transactionId}
-                  t={t}
-                  isAnyRowEditing={!!editingId}
-                  startEdit={startEdit}
-                  onDeleteClick={setDeletingTransaction}
-                />
-              ),
-            )}
-          </tbody>
-        </table>
-      </div>
+      <InfiniteScrollList
+        columns={TRANSACTION_COLUMNS}
+        rows={filtered}
+        getRowId={(t) => t.transactionId}
+        renderRowOverride={(t) =>
+          t.transactionId === editingId && draft ? (
+            <EditableTransactionRow
+              key={t.transactionId}
+              draft={draft}
+              installmentTotal={t.installmentTotal}
+              companies={companies}
+              subcategories={subcategories}
+              accounts={accounts}
+              isSaving={isSaving}
+              fieldRefs={fieldRefs}
+              focusField={focusField}
+              errors={fieldErrors}
+              onChange={updateDraft}
+              onSave={() => void handleSave()}
+              onCancel={requestCancel}
+            />
+          ) : (
+            <TransactionRow
+              t={t}
+              isAnyRowEditing={!!editingId}
+              startEdit={startEdit}
+              onDeleteClick={setDeletingTransaction}
+            />
+          )
+        }
+        prependRow={
+          editingId === NEW_ROW_ID && draft ? (
+            <EditableTransactionRow
+              key={`new-${newRowSeq}`}
+              draft={draft}
+              isNewRow
+              companies={companies}
+              subcategories={subcategories}
+              accounts={accounts}
+              isSaving={isSaving}
+              fieldRefs={fieldRefs}
+              focusField={focusField}
+              errors={fieldErrors}
+              onChange={updateDraft}
+              onSave={() => void handleSave()}
+              onCancel={requestCancel}
+            />
+          ) : undefined
+        }
+        emptyState={
+          <div className="px-4 py-10 text-center text-text-muted">
+            Nenhum lançamento encontrado.
+          </div>
+        }
+      />
 
       {showDiscardConfirm && (
         <UnsavedChangesModal
@@ -650,15 +674,6 @@ function PaginatedTransactionsTab({ presetType, presetCategory }: Props) {
     isDeleting,
   } = editing;
 
-  const columns: InfiniteScrollListColumn<Transaction>[] = COLUMN_HEADERS.map(
-    (header, i) => ({
-      key: `col-${i}`,
-      header,
-      // Nunca chamado de verdade — `renderRowOverride` abaixo sempre supre a linha inteira (visualização ou edição), já que as colunas têm onClick individual por célula.
-      render: () => null,
-    }),
-  );
-
   return (
     <div className="space-y-4">
       {!editingId && (
@@ -737,7 +752,7 @@ function PaginatedTransactionsTab({ presetType, presetCategory }: Props) {
       )}
 
       <InfiniteScrollList
-        columns={columns}
+        columns={TRANSACTION_COLUMNS}
         rows={transactions}
         getRowId={(t) => t.transactionId}
         renderRowOverride={(t) =>

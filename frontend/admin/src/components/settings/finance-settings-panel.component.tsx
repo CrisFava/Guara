@@ -1,10 +1,11 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { MdAdd, MdDeleteOutline } from 'react-icons/md';
 import { toast } from 'react-toastify';
 
 import { ConfirmDeleteModal } from '@/components/layout/confirm-delete-modal.component';
 import { BankAccountModal } from '@/components/settings/bank-account-modal.component';
+import { IntegrationsSettingsPanel } from '@/components/settings/integrations-settings-panel.component';
 import { FormSelect } from '@/components/ui/form-select.component';
 import { Spinner } from '@/components/ui/spinner.component';
 import {
@@ -33,7 +34,7 @@ import {
   toDraftSubcategoriesByCategory,
 } from '@/utils/finance-settings-draft.util';
 
-type Section = 'general' | 'subcategories' | 'accounts';
+type Section = 'general' | 'subcategories' | 'accounts' | 'integrations';
 
 interface RemovingSubcategory {
   categoryType: FinanceCategoryType;
@@ -64,9 +65,13 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
   const [draftDefaultAccountId, setDraftDefaultAccountId] = useState(
     () => generalSettings.defaultReceivableAccountId ?? '',
   );
+  const [draftDefaultAsaasAccountId, setDraftDefaultAsaasAccountId] = useState(
+    () => generalSettings.defaultAsaasAccountId ?? '',
+  );
   const [isSavingGeneral, setIsSavingGeneral] = useState(false);
   const generalDirty =
-    draftDefaultAccountId !== (generalSettings.defaultReceivableAccountId ?? '');
+    draftDefaultAccountId !== (generalSettings.defaultReceivableAccountId ?? '') ||
+    draftDefaultAsaasAccountId !== (generalSettings.defaultAsaasAccountId ?? '');
   const [selectedCategoryType, setSelectedCategoryType] =
     useState<FinanceCategoryType>('receitaRecorrente');
 
@@ -255,6 +260,7 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
 
   const handleCancelGeneral = () => {
     setDraftDefaultAccountId(generalSettings.defaultReceivableAccountId ?? '');
+    setDraftDefaultAsaasAccountId(generalSettings.defaultAsaasAccountId ?? '');
   };
 
   const handleSaveGeneral = async () => {
@@ -262,6 +268,7 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
     try {
       await saveGeneralSettings.mutateAsync({
         defaultReceivableAccountId: draftDefaultAccountId || undefined,
+        defaultAsaasAccountId: draftDefaultAsaasAccountId || undefined,
       });
       toast.success('Configurações salvas!');
     } catch {
@@ -289,6 +296,7 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
             ['general', 'Geral'],
             ['subcategories', 'Subcategorias'],
             ['accounts', 'Contas'],
+            ['integrations', 'Integrações'],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -321,6 +329,27 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
               label="Conta padrão"
               value={draftDefaultAccountId}
               onChange={setDraftDefaultAccountId}
+            >
+              <option value="">— nenhuma —</option>
+              {accounts.map((account) => (
+                <option key={account.accountId} value={account.accountId}>
+                  {account.name}
+                </option>
+              ))}
+            </FormSelect>
+
+            <h2 className="mt-4 text-[13px] font-bold text-text">
+              Importação do extrato Asaas
+            </h2>
+            <p className="mb-1 text-[12px] text-text-muted">
+              Conta usada nas entradas importadas do extrato da conta Asaas
+              (Configurações → Integrações). Sem essa conta configurada, a
+              importação fica pausada.
+            </p>
+            <FormSelect
+              label="Conta padrão do Asaas"
+              value={draftDefaultAsaasAccountId}
+              onChange={setDraftDefaultAsaasAccountId}
             >
               <option value="">— nenhuma —</option>
               {accounts.map((account) => (
@@ -522,6 +551,18 @@ export function FinanceSettingsPanel({ onDirtyChange }: Props) {
               Nova conta bancária
             </button>
           </div>
+        )}
+
+        {section === 'integrations' && (
+          <Suspense
+            fallback={
+              <div className="flex w-full items-center justify-center py-10">
+                <Spinner size={20} />
+              </div>
+            }
+          >
+            <IntegrationsSettingsPanel />
+          </Suspense>
         )}
       </div>
 

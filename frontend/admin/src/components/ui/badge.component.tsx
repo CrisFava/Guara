@@ -1,6 +1,7 @@
 type BadgeVariant =
   | 'default'
   | 'orange'
+  | 'warning'
   | 'success'
   | 'danger'
   | 'purple'
@@ -15,6 +16,7 @@ type BadgeProps = {
 const variantClasses: Record<BadgeVariant, string> = {
   default: 'border border-border text-text-sub bg-card',
   orange: 'bg-orange text-white',
+  warning: 'bg-orange/10 text-orange',
   success: 'bg-success/10 text-success',
   danger: 'bg-danger/10 text-danger',
   purple: 'bg-purple/10 text-purple',

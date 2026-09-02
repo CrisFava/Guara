@@ -16,6 +16,7 @@ export * from "./handlers/saveAccount";
 export * from "./handlers/deleteAccount";
 export * from "./handlers/getAsaasSettings";
 export * from "./handlers/saveAsaasSettings";
+export * from "./handlers/importAsaasTransactions";
 export * from "./handlers/getCompanyContractSummary";
 export * from "./handlers/getFinanceSettings";
 export * from "./handlers/saveFinanceSettings";
@@ -27,3 +28,4 @@ export * from "./handlers/deleteRecurringAccount";
 
 export * from "./triggers/onCompanyFinancialChanged";
 export * from "./triggers/computeMonthlyProLabore.scheduler";
+export * from "./triggers/importAsaasTransactions.scheduler";

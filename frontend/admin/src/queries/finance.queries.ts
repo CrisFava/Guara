@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 
 import type {
+  ImportAsaasTransactionsDTO,
   SaveAsaasSettingsDTO,
   SaveFinanceAccountDTO,
   SaveFinanceGeneralSettingsDTO,
@@ -198,6 +199,19 @@ export function useSaveAsaasSettingsMutation() {
       FinanceService.saveAsaasSettings(dto),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financeKeys.asaasSettings });
+    },
+  });
+}
+
+/** Importa as entradas do extrato Asaas — invalida `transactions` pra refletir os lançamentos criados. */
+export function useImportAsaasTransactionsMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (dto?: ImportAsaasTransactionsDTO) =>
+      FinanceService.importAsaasTransactions(dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: financeKeys.transactions });
     },
   });
 }

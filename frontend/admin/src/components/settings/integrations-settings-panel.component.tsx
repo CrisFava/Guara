@@ -13,6 +13,7 @@ import {
 import type { IntegrationEnvironment } from '@/models/finance.model';
 import {
   asaasSettingsQueryOptions,
+  useImportAsaasTransactionsMutation,
   useSaveAsaasSettingsMutation,
 } from '@/queries/finance.queries';
 
@@ -23,6 +24,7 @@ interface FormValues {
 export function IntegrationsSettingsPanel() {
   const { data: asaasSettings } = useSuspenseQuery(asaasSettingsQueryOptions());
   const saveAsaasSettings = useSaveAsaasSettingsMutation();
+  const importAsaasTransactions = useImportAsaasTransactionsMutation();
 
   const {
     control,
@@ -43,21 +45,27 @@ export function IntegrationsSettingsPanel() {
     );
   };
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex shrink-0 items-center gap-3 border-b border-border px-6 py-4">
-        <div>
-          <h1 className="text-[18px] font-bold text-text">Integrações</h1>
-          <p className="mt-0.5 text-[12px] text-text-sub">
-            Credenciais de integrações externas usadas pelo sistema.
-          </p>
-        </div>
-      </div>
+  const handleImport = () => {
+    importAsaasTransactions.mutate(undefined, {
+      onSuccess: ({ imported, skipped }) => {
+        toast.success(
+          `${imported} entrada(s) importada(s), ${skipped} já existiam.`,
+        );
+      },
+    });
+  };
 
-      <div className="flex-1 overflow-y-auto px-6 py-6">
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <h2 className="text-[13px] font-bold text-text">Integrações</h2>
+      <p className="mb-1 text-[12px] text-text-muted">
+        Credenciais de integrações externas usadas pelo módulo financeiro.
+      </p>
+
+      <div className="flex flex-wrap gap-4">
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="max-w-sm space-y-4 rounded-xl border border-border bg-card p-5"
+          className="min-w-70 max-w-sm flex-1 space-y-4 rounded-xl border border-border bg-card p-5"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-[13px] font-bold text-text">Asaas</h2>
@@ -108,6 +116,29 @@ export function IntegrationsSettingsPanel() {
             Salvar
           </button>
         </form>
+
+        {asaasSettings.configured && (
+          <div className="min-w-70 max-w-sm flex-1 space-y-3 rounded-xl border border-border bg-card p-5">
+            <h2 className="text-[13px] font-bold text-text">
+              Importar dados do Asaas
+            </h2>
+            <p className="text-[11px] text-text-muted">
+              Importa as entradas do extrato da conta Asaas pra Financeiro →
+              Lançamentos. Uma sincronização automática também roda a cada
+              hora — o botão abaixo é útil pra trazer um histórico maior na
+              primeira vez ou forçar uma importação avulsa.
+            </p>
+            <button
+              type="button"
+              onClick={handleImport}
+              disabled={importAsaasTransactions.isPending}
+              className="btn-primary w-full justify-center"
+            >
+              {importAsaasTransactions.isPending && <Spinner size={12} />}
+              Importar agora
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -15,7 +15,7 @@ import {
 } from 'react-icons/md';
 import { SiGitconnected } from 'react-icons/si';
 
-const SUPPORT_PHONE = '5519997834256';
+const SUPPORT_PHONE = '5519981791166';
 const SUPPORT_URL = `https://wa.me/${SUPPORT_PHONE}`;
 
 interface NavItem {
@@ -78,12 +78,6 @@ const NAV_ITEMS: NavItem[] = [
     exact: false,
     beta: true,
   },
-  // {
-  //   to: '/company/$companyId/team',
-  //   label: 'Equipe',
-  //   icon: MdOutlineGroup,
-  //   exact: false,
-  // },
 ];
 
 interface CompanySidebarProps {

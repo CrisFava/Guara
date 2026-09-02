@@ -4,16 +4,20 @@ import { Timestamp } from "firebase-admin/firestore";
 export interface FinanceGeneralSettingsDocument {
   /** Conta usada nas Contas a Receber geradas automaticamente a partir do contrato (MRR/TCV) de cada empresa. */
   defaultReceivableAccountId?: string;
+  /** Conta usada nas entradas importadas do extrato Asaas (`importAsaasTransactions`). */
+  defaultAsaasAccountId?: string;
   updatedAt: Timestamp;
 }
 
 export interface FinanceGeneralSettingsDTO {
   defaultReceivableAccountId?: string;
+  defaultAsaasAccountId?: string;
   updatedAt?: number;
 }
 
 export interface SaveFinanceGeneralSettingsDTO {
   defaultReceivableAccountId?: string;
+  defaultAsaasAccountId?: string;
 }
 
 /** Firestore: `finance_settings/proLabore`. */

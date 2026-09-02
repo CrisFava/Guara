@@ -13,6 +13,8 @@ import type {
   FinanceGeneralSettings,
   FinanceRecurringAccount,
   FinanceSubcategory,
+  ImportAsaasTransactionsDTO,
+  ImportAsaasTransactionsResult,
   ProLaboreSettings,
   SaveAsaasSettingsDTO,
   SaveFinanceAccountDTO,
@@ -112,6 +114,11 @@ export default class FinanceService {
     SaveAsaasSettingsDTO,
     AsaasSettings
   >(functions, 'saveAsaasSettingsHandler');
+
+  private static importAsaasTransactionsCallable = httpsCallable<
+    ImportAsaasTransactionsDTO,
+    ImportAsaasTransactionsResult
+  >(functions, 'importAsaasTransactionsHandler');
 
   private static getCompanyContractSummaryCallable = httpsCallable<
     { companyId: string },
@@ -238,6 +245,13 @@ export default class FinanceService {
     dto: SaveAsaasSettingsDTO,
   ): Promise<AsaasSettings> {
     const r = await this.saveAsaasSettingsCallable(dto);
+    return r.data;
+  }
+
+  static async importAsaasTransactions(
+    dto: ImportAsaasTransactionsDTO = {},
+  ): Promise<ImportAsaasTransactionsResult> {
+    const r = await this.importAsaasTransactionsCallable(dto);
     return r.data;
   }
 

@@ -341,9 +341,11 @@ Coleção: `finance_transactions`.
 | description | String | Não | Máximo de 200 caracteres. |
 | groupId | String | Automático | Preenchido quando o lançamento nasce de um parcelamento/recorrência manual, de um contrato de empresa (`{companyId}-mrr` ou `{companyId}-tcv`), de um cadastro de conta recorrente (`FinanceRecurringAccount.recurringAccountId`) ou do fechamento mensal de pró-labore (`pro-labore-{AAAA-MM}`) — todos os lançamentos do mesmo grupo compartilham esse valor e são reconciliados juntos (ver `origin: "auto"` abaixo). |
 | installmentIndex / installmentTotal (parcela) | número | Automático / Editável | Só preenchidos quando `groupId` existe. Ex.: 2 de 5. `installmentIndex` pode ser corrigido direto na tela (só o índice — `installmentTotal` e `groupId` não mudam por ali). |
-| origin (origem) | lista de opções | Automático | Manual (criado pela tela), Contas (criado via "Criar Conta a Receber/Pagar", inclusive puxando dados do contrato), Auto (gerado sem humano no meio: trigger de contrato de empresa, cadastro de conta recorrente, ou fechamento mensal de pró-labore) ou Asaas (sincronizado da integração — ainda não implementado). |
-| externalId | String | Automático | Id do lançamento correspondente no Asaas, preenchido só quando `origin` é "asaas". |
+| origin (origem) | lista de opções | Automático | Manual (criado pela tela), Contas (criado via "Criar Conta a Receber/Pagar", inclusive puxando dados do contrato), Auto (gerado sem humano no meio: trigger de contrato de empresa, cadastro de conta recorrente, ou fechamento mensal de pró-labore) ou Asaas (importado do extrato financeiro da conta Asaas). |
+| externalId | String | Automático | `asaas:<id do lançamento no extrato Asaas>`, preenchido só quando `origin` é "asaas" — usado pra não duplicar o mesmo lançamento numa reimportação. |
 | createdBy / createdAt / updatedAt | String/data | Automático | — |
+
+As entradas com `origin: "asaas"` vêm do extrato financeiro da conta Asaas (`GET /v3/financialTransactions`, só `value > 0`), importado pelo botão "Importar agora" (Configurações → Integrações → Asaas, `importAsaasTransactionsHandler`) e por um scheduler horário (`importAsaasTransactions`, em `functions-finance`) que sempre repassa os últimos 3 dias — sem cursor persistido, o dedup por `externalId` torna reprocessar a janela seguro. Sem `startDate`/`finishDate` explícitos, o botão manual importa os últimos 90 dias. Todas entram como `realizado` (o extrato só registra fatos já consumados), na categoria/subcategoria fixa "Receita Variável"/"Recebimentos Asaas" (criada sob demanda) e na conta configurada em `finance_settings/general.defaultAsaasAccountId`; sem essa conta ou sem `ASAAS_API_KEY`/ambiente configurados, a importação é pulada (só loga aviso).
 
 ### FinanceSubcategory (subcategoria financeira)
 
@@ -380,11 +382,10 @@ Não pode ser excluída se já tiver transações usando ela.
 
 ### IntegrationSettings (configuração de integração)
 
-Coleção: `integration_settings` — um documento fixo por integração (hoje só `asaas`), não tem lista.
+Coleção: `integration_settings` — um documento fixo por integração (hoje só `asaas`), não tem lista. A chave de API (`apiKey`) não é um campo desse documento — nunca fica no Firestore, vem da variável de ambiente `ASAAS_API_KEY` (`functions-finance/.env`).
 
 | Nome | Tipo | Obrigatório? | Especificações |
 | ---- | ---- | ------------ | --------------- |
-| apiKey | String | Sim | Chave de API do Asaas. Campo write-only: depois de salva, a tela nunca mostra o valor de volta, só se está configurada ou não. |
 | environment (ambiente) | lista de opções | Sim | Sandbox ou produção. |
 | updatedAt | data | Automático | — |
 
@@ -420,6 +421,7 @@ Coleção: `finance_settings` — um documento fixo por chave, não tem lista.
 | Nome | Tipo | Obrigatório? | Especificações |
 | ---- | ---- | ------------ | --------------- |
 | defaultReceivableAccountId | String | Não | Conta usada nas Contas a Receber geradas automaticamente pelo contrato (MRR/TCV) de cada empresa. Sem essa conta configurada, essa geração fica pausada (o trigger só loga aviso). Tela: Configurações → Financeiro → Geral. |
+| defaultAsaasAccountId | String | Não | Conta usada nas entradas importadas do extrato Asaas (ver `origin: "asaas"` em `Transaction`). Sem essa conta configurada, a importação fica pausada (só loga aviso). Tela: Configurações → Financeiro → Geral. |
 | updatedAt | data | Automático | — |
 
 **Doc `proLabore`:**

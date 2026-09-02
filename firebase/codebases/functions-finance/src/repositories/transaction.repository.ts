@@ -99,6 +99,12 @@ export interface SaveTransactionInput {
   isRecurring?: boolean;
   createdBy: string;
   origin?: TransactionDocument["origin"];
+  /** Só considerado no create — permite gravar um lançamento já `realizado` (ex: importação de extrato). Sem isso, cai pro default `"previsto"`. */
+  status?: TransactionDocument["status"];
+  /** Só considerado no create, junto de `status: "realizado"`. */
+  paidDate?: number;
+  /** Só considerado no create — id do sistema externo que originou o lançamento (ex: `asaas:<id>`), usado pra dedup em importações. */
+  externalId?: string;
 }
 
 /** Firestore: `finance_transactions` (top-level). */
@@ -107,8 +113,17 @@ export class TransactionRepository {
 
   /** Upserts a transaction; on create, defaults `status` to `"previsto"` and `origin` to `"manual"`. */
   static async save(data: SaveTransactionInput): Promise<TransactionDTO> {
-    const { transactionId, dueDate, accrualDate, createdBy, origin, ...rest } =
-      data;
+    const {
+      transactionId,
+      dueDate,
+      accrualDate,
+      createdBy,
+      origin,
+      status,
+      paidDate,
+      externalId,
+      ...rest
+    } = data;
     const ref = transactionId ? this.col.doc(transactionId) : this.col.doc();
     const isNew = !transactionId;
 
@@ -132,7 +147,15 @@ export class TransactionRepository {
     };
 
     if (isNew) {
-      payload.status = "previsto";
+      // `status`/`paidDate`/`externalId` só são considerados no create (ex: importação de
+      // extrato já grava como `realizado`) — depois disso, status muda só via markPaid/unmarkPaid.
+      payload.status = status ?? "previsto";
+      if (paidDate !== undefined) {
+        payload.paidDate = Timestamp.fromMillis(paidDate);
+      }
+      if (externalId !== undefined) {
+        payload.externalId = externalId;
+      }
       // `origin` é imutável depois de criado — só é considerado no create.
       payload.origin = origin ?? "manual";
       payload.createdBy = createdBy;
@@ -254,6 +277,20 @@ export class TransactionRepository {
       nextOffset < matches.length ? encodeCursor([nextOffset]) : null;
 
     return { items: page.map(toPageDTO), nextCursor };
+  }
+
+  /** Usado pra dedup em importações (ex: extrato Asaas) — `externalId` é gravado só no create. */
+  static async findByExternalId(
+    externalId: string,
+  ): Promise<TransactionDTO | undefined> {
+    const snap = await this.col
+      .where("externalId", "==", externalId)
+      .limit(1)
+      .get();
+    if (snap.empty) {
+      return undefined;
+    }
+    return toDTO(snap.docs[0].id, snap.docs[0].data() as TransactionDocument);
   }
 
   /** All transactions sharing a `groupId` (parcelamento/recorrência/contrato/cadastro). */

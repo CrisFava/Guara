@@ -11,4 +11,4 @@ export * from "./handlers/unregisterFcmToken";
 export * from "./handlers/listNotifications";
 export * from "./handlers/markNotificationRead";
 export * from "./handlers/getUnreadNotificationCount";
-// export * from './triggers/deleteInactiveUsers.scheduler';
+export * from "./triggers/deleteInactiveUsers.scheduler";

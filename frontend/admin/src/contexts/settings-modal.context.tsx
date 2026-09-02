@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-export type SettingsModuleKey = 'task-categories' | 'finance' | 'integrations';
+export type SettingsModuleKey = 'task-categories' | 'finance';
 
 export interface SettingsModalContextState {
   isOpen: boolean;

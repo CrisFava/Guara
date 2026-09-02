@@ -15,12 +15,16 @@ const schema = z.object({
     .string()
     .nullish()
     .transform((v) => v || undefined),
+  defaultAsaasAccountId: z
+    .string()
+    .nullish()
+    .transform((v) => v || undefined),
 });
 
 /**
  * Salva as configurações gerais do módulo financeiro.
  * Auth: requireAccess(req, {minAccessLevel:"admin", permissions:["manage-settings"]}).
- * Schema: inline z.object({defaultReceivableAccountId}).
+ * Schema: inline z.object({defaultReceivableAccountId, defaultAsaasAccountId}).
  */
 export const saveFinanceSettingsHandler = onCallHandler(async (req) => {
   requireAccess(req, ACCESS);
@@ -35,7 +39,8 @@ export const saveFinanceSettingsHandler = onCallHandler(async (req) => {
 
   logger.info("saveFinanceSettings", {
     defaultReceivableAccountId: data.defaultReceivableAccountId,
+    defaultAsaasAccountId: data.defaultAsaasAccountId,
   });
 
-  return FinanceSettingsRepository.saveGeneral(data.defaultReceivableAccountId);
+  return FinanceSettingsRepository.saveGeneral(data);
 });
